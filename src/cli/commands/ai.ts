@@ -1,7 +1,8 @@
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import * as readline from 'readline';
 import { logger } from '../../utils/logger';
-import { configExists, loadConfig } from '../../config/ConfigStore';
+import { configExists, loadConfig, saveConfig } from '../../config/ConfigStore';
+import { MPOSConfig } from '../../domain/types';
 import { complete, listModels } from '../../ai/AIService';
 import { DocumentRepository } from '../../markdown/DocumentRepository';
 
@@ -12,12 +13,11 @@ interface AiCompleteOptions {
   temperature?: string;
 }
 
-interface AiModelsOptions {}
-
 interface AiConfigOptions {
-  provider?: string;
+  provider?: MPOSConfig['ai']['provider'];
   url?: string;
   model?: string;
+  disable?: boolean;
 }
 
 export function registerAi(program: Command): void {
@@ -48,9 +48,10 @@ export function registerAi(program: Command): void {
 
   ai.command('config')
     .description('Show or update AI configuration')
-    .option('--provider <provider>', 'Set provider (ollama|lmstudio|openai-compatible)')
+    .addOption(new Option('--provider <provider>', 'Set provider').choices(['ollama', 'lmstudio', 'openai-compatible']))
     .option('--url <url>', 'Set base URL')
     .option('--model <model>', 'Set model name')
+    .option('--disable', 'Disable AI requests without deleting the settings')
     .action(async (options: AiConfigOptions) => {
       await runAiConfig(options);
     });
@@ -69,14 +70,19 @@ async function runAiComplete(prompt: string, options: AiCompleteOptions): Promis
 
   if (!config.ai?.enabled) {
     logger.error('AI is not enabled.');
-    logger.info('Enable it in .mpos/config.json:');
-    logger.info('  "ai": { "enabled": true, "provider": "ollama", "model": "llama3.1" }');
+    logger.info('Run `mpos ai config --provider ollama --model llama3.1` to enable it.');
     process.exitCode = 1;
     return;
   }
 
   if (options.model) config.ai.model = options.model;
-  if (options.temperature) config.ai.temperature = parseFloat(options.temperature);
+  if (options.temperature !== undefined) {
+    const temperature = Number(options.temperature);
+    if (!options.temperature.trim() || !Number.isFinite(temperature) || temperature < 0 || temperature > 1) {
+      throw new Error('--temperature must be a number between 0 and 1.');
+    }
+    config.ai.temperature = temperature;
+  }
 
   let systemPrompt = '';
 
@@ -215,10 +221,9 @@ async function runAiConfig(options: AiConfigOptions): Promise<void> {
     return;
   }
 
-  const { loadConfig, saveConfig } = await import('../../config/ConfigStore');
   const config = await loadConfig(root);
 
-  if (!options.provider && !options.url && !options.model) {
+  if (!options.provider && !options.url && !options.model && !options.disable) {
     logger.section('AI Configuration');
     logger.table([
       ['enabled', String(config.ai?.enabled ?? false)],
@@ -233,25 +238,21 @@ async function runAiConfig(options: AiConfigOptions): Promise<void> {
     return;
   }
 
-  if (!config.ai) {
-    config.ai = {
-      enabled: true,
-      provider: 'ollama',
-      baseUrl: 'http://localhost:11434',
-      model: 'llama3.1',
-      temperature: 0.7,
-      maxTokens: 2048,
-    };
+  config.ai.enabled = !options.disable;
+  if (options.provider) config.ai.provider = options.provider;
+  if (options.url) {
+    const url = new URL(options.url);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+      throw new Error('Use an HTTP(S) base URL without credentials, query or fragment.');
+    }
+    config.ai.baseUrl = options.url;
   }
-
-  config.ai.enabled = true;
-  if (options.provider) config.ai.provider = options.provider as 'ollama' | 'lmstudio' | 'openai-compatible';
-  if (options.url) config.ai.baseUrl = options.url;
   if (options.model) config.ai.model = options.model;
 
   await saveConfig(root, config);
   logger.success('AI configuration updated.');
   logger.table([
+    ['enabled', String(config.ai.enabled)],
     ['provider', config.ai.provider],
     ['baseUrl', config.ai.baseUrl],
     ['model', config.ai.model],

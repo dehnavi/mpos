@@ -14,7 +14,7 @@ export function buildCLI(): Command {
   program
     .name('mpos')
     .description('Markdown Project Operating System — local-first documentation and planning agent')
-    .version('1.0.0', '-v, --version', 'Output the current version')
+    .version(require('../../package.json').version, '-v, --version', 'Output the current version')
     .option('--debug', 'Enable debug logging', false)
     .option('--silent', 'Suppress all output except errors', false)
     .hook('preAction', (thisCommand) => {

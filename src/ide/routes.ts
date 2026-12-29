@@ -17,7 +17,7 @@ import { loadTemplate, renderTemplate, stripLeadingComments, TemplateName } from
 import { slugify } from '../utils/slugify';
 import { complete, listModels, AICompletionRequest } from '../ai/AIService';
 
-function docToJson(doc: MarkdownDocument) {
+async function docToJson(doc: MarkdownDocument) {
   const sections = parseSections(doc.body)
     .filter((s) => s.level === 2)
     .map((s) => ({ heading: s.heading, content: s.content, markers: s.markers }));
@@ -26,7 +26,7 @@ function docToJson(doc: MarkdownDocument) {
     path: doc.relPath,
     frontmatter: doc.frontmatter,
     body: doc.body,
-    html: renderMarkdownHtml(doc.body),
+    html: await renderMarkdownHtml(doc.body),
     sections,
     markers: extractMarkers(doc.body),
   };
@@ -67,7 +67,7 @@ export function createApiRouter(root: string, config: MPOSConfig): Router {
     try {
       const relPath = resolveSafeRelPath(root, String(req.query.path ?? ''));
       const doc = await repository.read(relPath);
-      res.json(docToJson(doc));
+      res.json(await docToJson(doc));
     } catch (err) {
       handleError(res, err);
     }
@@ -85,7 +85,7 @@ export function createApiRouter(root: string, config: MPOSConfig): Router {
       const raw = applyDocUpdate(doc, body);
       await repository.writeRaw(doc.absPath, raw);
       const updated = await repository.read(relPath);
-      res.json(docToJson(updated));
+      res.json(await docToJson(updated));
     } catch (err) {
       handleError(res, err);
     }

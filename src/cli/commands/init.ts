@@ -8,6 +8,7 @@ import { resolveResourcePath } from '../../utils/paths';
 import { todayString } from '../../utils/markdownUtils';
 import { configExists, loadConfig, saveConfig } from '../../config/ConfigStore';
 import { GitService } from '../../git/GitService';
+import { renderTemplate } from '../../templates/TemplateRegistry';
 
 interface InitOptions {
   name?: string;
@@ -36,7 +37,8 @@ async function runInit(options: InitOptions): Promise<void> {
   const dryRun = options.dryRun ?? false;
   logger.setDryRun(dryRun);
 
-  if (await configExists(projectRoot)) {
+  const initialized = await configExists(projectRoot);
+  if (initialized) {
     logger.warn('MPOS is already initialized here (.mpos/config.json exists).');
     const { proceed } = await inquirer.prompt<{ proceed: boolean }>([
       {
@@ -87,14 +89,14 @@ async function runInit(options: InitOptions): Promise<void> {
   if (dryRun) {
     logger.dryRun(`Would create ${written.length} file(s):`);
     for (const file of written) logger.dryRun(`  ${file}`);
-  } else {
+  } else if (!initialized) {
     const config = await loadConfig(projectRoot);
     config.project.name = projectName;
     config.project.description = projectDescription;
     config.project.created_at = vars.date;
     await saveConfig(projectRoot, config);
-    logger.success(`Scaffolded ${written.length} file(s)`);
   }
+  if (!dryRun) logger.success(`Scaffolded ${written.length} file(s)`);
 
   const git = new GitService(projectRoot);
   const isRepo = await git.isGitRepo();
@@ -156,18 +158,10 @@ async function copyTemplateTree(
     const isTemplateAsset = relPath.startsWith('.mpos/templates/');
     if (!isTemplateAsset && path.extname(entry.name) === '.md') {
       const content = await readFile(srcPath);
-      await writeFile(destPath, renderInitTemplate(content, vars));
+      await writeFile(destPath, renderTemplate(content, vars, { keepUnknown: true }));
     } else {
       await fs.ensureDir(path.dirname(destPath));
       await fs.copy(srcPath, destPath);
     }
   }
-}
-
-function renderInitTemplate(content: string, vars: Record<string, string>): string {
-  let out = content;
-  for (const [key, value] of Object.entries(vars)) {
-    out = out.replace(new RegExp(`{{\\s*${key}\\s*}}`, 'g'), value);
-  }
-  return out;
 }

@@ -38,12 +38,22 @@ export async function loadTemplate(root: string, name: TemplateName): Promise<st
  * Substitute `{{key}}` placeholders with values from `vars`. Any remaining
  * `{{...}}` placeholders are replaced with `TBD`.
  */
-export function renderTemplate(content: string, vars: Record<string, string>): string {
-  let out = content;
-  for (const [key, value] of Object.entries(vars)) {
-    out = out.replace(new RegExp(`{{\\s*${key}\\s*}}`, 'g'), value);
-  }
-  return out.replace(/{{\s*[a-zA-Z0-9_]+\s*}}/g, 'TBD');
+export function renderTemplate(
+  content: string,
+  vars: Record<string, string>,
+  options: { keepUnknown?: boolean } = {}
+): string {
+  // Render once so that "$&" and literal placeholders in a title stay literal.
+  const frontmatterEnd = content.match(/^---\r?\n[\s\S]*?\n---(?:\r?\n|$)/)?.[0].length ?? 0;
+  return content.replace(/{{\s*([a-zA-Z0-9_]+)\s*}}/g, (match, key: string, offset: number) => {
+    if (!Object.hasOwn(vars, key)) return options.keepUnknown ? match : 'TBD';
+    const value = vars[key];
+    // Bundled YAML title/owner fields use double-quoted scalars.
+    if (offset < frontmatterEnd && /^(title|owner|project_name)$/.test(key)) {
+      return JSON.stringify(value).slice(1, -1);
+    }
+    return value;
+  });
 }
 
 /** Top-level (`##`) heading texts of a template, used by the validation engine. */

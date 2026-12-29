@@ -52,14 +52,3 @@ export function resolveProjectPath(projectRoot: string, ...parts: string[]): str
 export function relativePath(from: string, to: string): string {
   return path.relative(from, to).replace(/\\/g, '/');
 }
-
-export async function readJsonSafe<T>(filePath: string, defaultValue: T): Promise<T> {
-  try {
-    if (await fs.pathExists(filePath)) {
-      return await fs.readJson(filePath);
-    }
-  } catch {
-    // fall through to default
-  }
-  return defaultValue;
-}
