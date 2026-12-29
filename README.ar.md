@@ -1,10 +1,16 @@
 # MPOS
 
+<p align="center">
+  <img src="assets/logo.png" alt="MPOS logo" width="180">
+</p>
+
+![MPOS banner](assets/banner.png)
+
 **التوثيق:** [English](README.md) · [فارسی](README.fa.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md)
 
-يحفظ MPOS وثائق المنتج والتخطيط كملفات Markdown عادية داخل المستودع. لا توجد قاعدة بيانات. أنت وأدواتك تقرآن وتعدّلان الملفات نفسها.
+يحفظ MPOS وثائق المنتج والتخطيط كملفات Markdown عادية في المستودع. لا توجد قاعدة بيانات. أنت وأدواتك تقرآن وتعدّلان الملفات نفسها.
 
-أمر سطر الأوامر هو `mpos`. `markdownmpos` هو الأمر نفسه. Node.js 18 أو أحدث.
+الأمر هو `mpos`. `markdownmpos` هو الأمر نفسه. Node.js 18 أو أحدث.
 
 المشروع **مفتوح المصدر** (MIT). انسخه وعدّله وطوّره كما تشاء.
 
@@ -14,13 +20,20 @@
 npm install markdownmpos
 ```
 
-هذا يكفي. من مجلد المشروع شغّله بـ `npx mpos`. لوضع `mpos` على PATH:
+هذا يكفي. من مجلد المشروع: `npx mpos`. لوضع `mpos` على PATH:
 
 ```bash
 npm install -g markdownmpos
 ```
 
 الحزمة: [npmjs.com/package/markdownmpos](https://www.npmjs.com/package/markdownmpos)
+
+```bash
+mpos --help
+mpos -v
+```
+
+`--debug` يسجّل التفاصيل. `--silent` يُظهر الأخطاء فقط.
 
 ## جرّبه
 
@@ -33,31 +46,141 @@ mpos doc update --id STORY-001 --section "Summary" --text "A user can create a w
 mpos status
 ```
 
-`init` لا يستبدل ملفات موجودة. تُنشأ الوثائق الحيّة (`docs/prd.md` وغيرها) مرة واحدة؛ بعد ذلك تعدّل قسماً واحداً `##` بـ `mpos doc update`.
+`init` لا يستبدل ملفات موجودة. تُنشأ الوثائق الحيّة مرة واحدة؛ بعد ذلك تعدّل قسماً `##` واحداً بـ `mpos doc update`. لا يوجد `mpos plan` ولا `mpos conflict scan`.
 
 ## الأوامر
 
-| الأمر | الوظيفة |
-|---------|----------------|
-| `mpos init` | إنشاء المجلدات والقوالب |
-| `mpos doctor` | فحص مساحة العمل |
-| `mpos status` | العدّ، السبرنت، Git |
-| `mpos doc create` | epic، story، task، sprint، decision، change-request، change-report |
-| `mpos doc update` | قسم واحد و/أو `status` |
-| `mpos doc validate` | المخطط، العناوين، الروابط |
-| `mpos doc diff` | فرق Git لمعرّف واحد |
-| `mpos search` | نص أو علامات |
-| `mpos ide` | واجهة متصفح محلية |
-| `mpos ai` | نموذج لغوي محلي اختياري |
-| `mpos mcp` | MCP لمساعدي الذكاء الاصطناعي (قراءة وكتابة) |
+نفّذ الأوامر من مساحة عمل مُهيَّأة عدا `init` و`--help`.
 
-لا يوجد `mpos plan` ولا `mpos conflict scan`. غيّر حالة المهمة بـ `mpos doc update --id TASK-001 --status active`.
+### `mpos init`
 
-## ربط MCP
+ينشئ `.mpos/` والوثائق والمجلدات والقوالب في المجلد الحالي.
 
-يتحدث `mpos mcp` بروتوكول [Model Context Protocol](https://modelcontextprotocol.io) عبر **stdio**. وجّه Cursor أو Claude Desktop أو أي عميل MCP إلى مساحة عمل **مُهيَّأة**. استخدم مساراً **مطلقاً** مع `--root`.
+```bash
+mpos init --name "My Project"
+mpos init --name "My Project" --description "Short note" --git-init
+mpos init --dry-run
+```
 
-القراءة والكتابة مفعّلتان افتراضياً. `--readonly` يوقف الكتابة. `--ai` يضيف أداة `complete_section` (مسودة فقط؛ لا يحفظ).
+| الخيار | المعنى |
+|------|---------|
+| `-n, --name` | اسم المشروع |
+| `-d, --description` | وصف قصير |
+| `--git-init` | `git init` إن لم يوجد مستودع |
+| `--dry-run` | معاينة فقط |
+
+### `mpos doctor`
+
+يفحص المجلدات والوثائق المطلوبة والإعداد والتحقق.
+
+```bash
+mpos doctor
+```
+
+### `mpos status`
+
+الاسم، العدّ حسب النوع والحالة، السبرنت النشط، التحقق، Git.
+
+```bash
+mpos status
+```
+
+### `mpos doc create`
+
+ينشئ وثيقة من قالب. الأنواع: `epic`، `story`، `task`، `sprint`، `decision`، `change-request`، `change-report`.
+
+```bash
+mpos doc create epic "Team workspaces"
+mpos doc create story "Create a workspace" --epic EPIC-001
+mpos doc create task "Draw the form" --story STORY-001 --owner ada --priority high
+mpos doc create decision "Use Postgres"
+mpos doc create --dry-run epic "Preview only"
+```
+
+| الخيار | المعنى |
+|------|---------|
+| `--epic <id>` | الملحمة الأم (لازم لـ `story`) |
+| `--story <id>` | القصة الأم (لازم لـ `task`) |
+| `--owner <name>` | المالك |
+| `--priority` | `critical` \| `high` \| `medium` \| `low` |
+| `--dry-run` | بلا كتابة |
+
+عمود المهمة: `mpos doc update --id TASK-001 --status active`.
+
+### `mpos doc update`
+
+يستبدل أو يلحق **قسماً** `##` واحداً و/أو يضبط `status`. لا ينشئ عناوين جديدة دون `--force` (لا تستخدمه مع الذكاء الاصطناعي).
+
+```bash
+mpos doc update --id STORY-001 --section "Summary" --text "A user can create a workspace."
+mpos doc update --id STORY-001 --section "Acceptance Criteria" --file ./notes.md --append
+mpos doc update --id TASK-001 --status done
+```
+
+| الخيار | المعنى |
+|------|---------|
+| `--id` | معرّف الوثيقة |
+| `--section` | عنوان `##` حرفياً |
+| `--text` | النص الجديد |
+| `--file` | قراءة النص من ملف |
+| `--append` | إلحاق بدل الاستبدال |
+| `--status` | حالة الواجهة الأمامية |
+| `--force` | السماح بتغيير العناوين أو id/type |
+
+### `mpos doc validate`
+
+المخطط والعناوين والروابط والمعرّفات المكررة. بلا معرّف: المساحة كلها.
+
+```bash
+mpos doc validate
+mpos doc validate STORY-001
+```
+
+### `mpos doc diff`
+
+فرق Git لوثيقة (`--staged` للفهرس).
+
+```bash
+mpos doc diff --id STORY-001
+mpos doc diff --id STORY-001 --staged
+```
+
+### `mpos search`
+
+العنوان أو المعرّف أو الوسوم أو النص أو علامة مثل `OPEN_QUESTION`.
+
+```bash
+mpos search "workspace"
+mpos search --type story
+mpos search --marker OPEN_QUESTION
+mpos search "api" --json
+```
+
+### `mpos ide`
+
+واجهة متصفح محلية. المنفذ والمضيف من `.mpos/config.json`.
+
+```bash
+mpos ide
+mpos ide --port 4310 --host 127.0.0.1
+```
+
+### `mpos ai`
+
+نموذج لغوي محلي اختياري.
+
+| الأمر | المعنى |
+|---------|---------|
+| `mpos ai config` | عرض أو ضبط provider / url / model |
+| `mpos ai models` | نماذج الخادم |
+| `mpos ai complete "<prompt>"` | طباعة مسودة (لا يحفظ) |
+| `mpos ai interactive` | محادثة |
+
+انظر [ربط الذكاء الاصطناعي](#ربط-الذكاء-الاصطناعي).
+
+### `mpos mcp`
+
+خادم MCP عبر stdio. انظر [ربط MCP](#ربط-mcp).
 
 ```bash
 mpos mcp --root /absolute/path/to/workspace
@@ -65,7 +188,13 @@ mpos mcp --root /absolute/path/to/workspace --readonly
 mpos mcp --root /absolute/path/to/workspace --ai
 ```
 
-يمكن أن يكون `command` هو `mpos` أو `markdownmpos`. إن لم يكن الأمر على PATH استخدم `npx`:
+## ربط MCP
+
+يتحدث `mpos mcp` [Model Context Protocol](https://modelcontextprotocol.io) عبر **stdio**. وجّه Cursor أو Claude Desktop إلى مساحة **مُهيَّأة**. `--root` مسار **مطلق**.
+
+القراءة والكتابة مفعّلتان. `--readonly` يوقف الكتابة. `--ai` يضيف `complete_section`. `--write` يُتجاهل.
+
+إن لم يكن الأمر على PATH استخدم `npx`:
 
 ```json
 {
@@ -80,7 +209,7 @@ mpos mcp --root /absolute/path/to/workspace --ai
 
 ### Cursor
 
-ملف المشروع `.cursor/mcp.json` أو ملف المستخدم `~/.cursor/mcp.json`:
+`.cursor/mcp.json` أو `~/.cursor/mcp.json`:
 
 ```json
 {
@@ -93,75 +222,97 @@ mpos mcp --root /absolute/path/to/workspace --ai
 }
 ```
 
-بعد الحفظ أعد تشغيل Cursor (أو أعد تحميل MCP).
+أعد تشغيل Cursor بعد الحفظ.
 
 ### Claude Desktop
 
-عدّل إعداد Claude (على macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`) وضع كتلة `mcpServers` نفسها. أعد تشغيل Claude Desktop.
+على macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` ونفس كتلة `mcpServers`.
 
-### الأدوات والتحرير الآمن
+### الأدوات
 
 | الأداة | الدور |
 |------|------|
-| `list_documents` | سرد الوثائق مع تصفية اختيارية حسب النوع |
-| `get_document` | تحميل وثيقة و`revision` |
-| `search_documents` | بحث في النص أو العلامات |
-| `validate_workspace` | المخطط والعناوين والروابط |
-| `workspace_status` | العدّ والسبرنت |
-| `update_document` | قسم `##` واحد و/أو `status` (يحتاج `revision`) |
-| `create_document` | epic / story / task / … جديد |
-| `complete_section` | مسودة نص عند تمرير `--ai` |
+| `list_documents` | سرد |
+| `get_document` | وثيقة و`revision` |
+| `search_documents` | بحث |
+| `validate_workspace` | تحقق |
+| `workspace_status` | عدّ |
+| `update_document` | قسم `##` و/أو `status` |
+| `create_document` | وثيقة جديدة |
+| `complete_section` | مسودة مع `--ai` |
 
-1. استدعِ `get_document` (`prd`، `EPIC-001`، …) واحتفظ بـ `revision`.
-2. غيّر قسماً واحداً `##` (أو `status`) بـ `update_document` وبنفس `revision`.
-3. عند اختلاف المراجعة اقرأ من جديد — عملية أخرى غيّرت الملف.
-4. لا تخترع عناوين. MCP لا يملك `--force`.
+1. `get_document` والاحتفاظ بـ `revision`.
+2. قسم واحد عبر `update_document`.
+3. عند الاختلاف اقرأ مجدداً.
+4. لا تخترع عناوين. لا `--force` في MCP.
 
-الموارد بالشكل `mpos://doc/STORY-001`.
+الموارد: `mpos://doc/STORY-001`.
 
 ## ربط الذكاء الاصطناعي
 
-الذكاء الاصطناعي اختياري. يتصل بخادم **محلي**: Ollama أو LM Studio أو أي واجهة HTTP متوافقة مع OpenAI. لا يُرسل شيء إلى نموذج سحابي ما لم توجّه `--url` إليه.
-
-1. شغّل الخادم (افتراضي Ollama: `http://127.0.0.1:11434`، وغالباً LM Studio: `http://127.0.0.1:1234`).
-2. فعّله في مساحة العمل:
+اختياري. خادم **محلي**: Ollama أو LM Studio أو HTTP متوافق مع OpenAI.
 
 ```bash
 mpos ai config --provider ollama --url http://127.0.0.1:11434 --model llama3.1
 mpos ai config --provider lmstudio --url http://127.0.0.1:1234 --model local-model
-mpos ai config --provider openai-compatible --url http://127.0.0.1:1234 --model local-model
-```
-
-3. تحقق من الاتصال:
-
-```bash
 mpos ai models
-mpos ai config
-```
-
-4. اكتب مسودة لقسم (يطبع النص ولا يكتب الملف):
-
-```bash
 mpos ai complete "Acceptance criteria for a unique workspace name" --doc STORY-001 --section "Acceptance Criteria"
 ```
 
-للحفظ في Markdown استخدم `mpos doc update`.
+للحفظ: `mpos doc update`. `--disable` يوقف دون حذف الإعدادات. `mpos ai interactive`. لـ MCP أضف `--ai`. لا تستخدم `--force`.
 
-`--disable` يوقف الذكاء الاصطناعي دون حذف الإعدادات. محادثة تفاعلية: `mpos ai interactive`.
+## تخطيط مساحة العمل
 
-ليتمكّن عميل MCP من المسودة نفسها أضف `--ai` إلى وسائط MCP. `complete_section` لا يكتب بعد؛ يجب أن يستدعي العميل `update_document` مع `revision` الحالي.
+بعد `mpos init`:
 
-لا تستخدم `--force` لتعديلات الذكاء الاصطناعي أو MCP. أبقِ التغيير داخل عنوان `##` واحد.
+```
+.mpos/config.json
+.mpos/templates/
+.mpos/rules/
+.mpos/examples/
+docs/
+planning/
+tasks/
+decisions/
+changes/
+tutorials/
+```
+
+كلها Markdown مع YAML. Git اختياري.
 
 ## التطوير
-
-المصدر هذا المستودع على GitHub. انسخه واعمل عليه كما تريد:
 
 ```bash
 npm install
 npm test
 npm run build
+npm start
 ```
+
+`npm start` → `dist/index.js`. `npm run dev` → `ts-node`. الاختبارات: Vitest. البناء: `tsc` → `dist/`.
+
+### شجرة المصدر
+
+```
+src/index.ts
+src/cli/
+src/mcp.ts
+src/markdown/
+src/config/
+src/validation/
+src/git/
+src/ide/
+src/ai/
+src/search/
+src/status/
+src/templates/
+src/domain/
+src/utils/
+resources/init-template/
+resources/ide-web/
+```
+
+عدّل الوثائق الحيّة داخل قسم `##` واحد (`SectionEditor` / `applyDocUpdate`).
 
 ## الرخصة
 
