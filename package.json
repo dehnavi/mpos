@@ -14,7 +14,11 @@
     "dist/**/*.js",
     "dist/**/*.d.ts",
     "resources",
-    "README.fa.md"
+    "README.fa.md",
+    "README.tr.md",
+    "README.ar.md",
+    "README.de.md",
+    "README.nl.md"
   ],
   "scripts": {
     "build": "tsc",
