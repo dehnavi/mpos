@@ -72,5 +72,12 @@
   "bugs": {
     "url": "https://github.com/dehnavi/mpos/issues"
   },
-  "homepage": "https://github.com/dehnavi/mpos#readme"
+  "homepage": "https://github.com/dehnavi/mpos#readme",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "overrides": {
+    "@hono/node-server": "^1.19.20"
+  }
 }

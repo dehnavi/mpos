@@ -31,6 +31,15 @@ export function buildCLI(): Command {
   registerSearch(program);
   registerIde(program);
   registerAi(program);
+  program.command('mcp')
+    .description('Serve MPOS documents over MCP stdio (read-only by default)')
+    .option('--root <directory>', 'Initialized MPOS workspace', process.cwd())
+    .option('--write', 'Allow revision-checked edits to existing sections')
+    .option('--ai', 'Allow drafting with the configured AI provider')
+    .action(async (options) => {
+      const { serveMcp } = await import('../mcp.js');
+      await serveMcp(options, program.version()!);
+    });
 
   // Handle unknown commands
   program.on('command:*', (operands: string[]) => {

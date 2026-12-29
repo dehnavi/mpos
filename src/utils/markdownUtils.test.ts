@@ -143,6 +143,15 @@ describe('extractMarkers / extractMarkersFromText', () => {
     ]);
   });
 
+  it('extracts a marker whose local id is inside the bold tag', () => {
+    const markers = extractMarkers('- **[OPEN_QUESTION] (OQ-1)** Should free-tier orgs be limited to 1 workspace?');
+    expect(markers.OPEN_QUESTION?.[0]).toEqual({
+      marker: 'OPEN_QUESTION',
+      localId: 'OQ-1',
+      text: 'Should free-tier orgs be limited to 1 workspace?',
+    });
+  });
+
   it('extracts a marker line without a local id', () => {
     const markers = extractMarkers('- **[BUSINESS_RULE]** Workspace names must be unique within an organization.');
 

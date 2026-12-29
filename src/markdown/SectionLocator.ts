@@ -15,9 +15,24 @@ export interface HeadingInfo {
 export function parseHeadings(content: string): HeadingInfo[] {
   const lines = content.split('\n');
   const raw: { heading: string; level: number; start: number }[] = [];
+  let fence: string | undefined;
+  let inFrontmatter = lines[0].trim() === '---';
 
   lines.forEach((line, idx) => {
-    const m = line.match(/^(#{1,6})\s+(.+?)\s*$/);
+    if (inFrontmatter) {
+      if (idx > 0 && line.trim() === '---') inFrontmatter = false;
+      return;
+    }
+    const delimiter = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (fence) {
+      if (delimiter?.[1].startsWith(fence) && !delimiter[2].trim()) fence = undefined;
+      return;
+    }
+    if (delimiter) {
+      fence = delimiter[1];
+      return;
+    }
+    const m = line.match(/^ {0,3}(#{1,6})\s+(.+?)\s*$/);
     if (m) {
       raw.push({ heading: m[2].trim(), level: m[1].length, start: idx });
     }

@@ -36,7 +36,7 @@ _(One paragraph: what this epic delivers and why it matters, in product terms.)_
 
 ## Stories
 
-_(Linked as Stories are created via `mpos plan story create --epic {{id}}`.)_
+_(Linked as Stories are created via `mpos doc create story "..." --epic {{id}}`.)_
 
 - _(none yet)_
 

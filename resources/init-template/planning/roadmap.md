@@ -17,7 +17,7 @@ related:
 
 This is a **living index** of milestones and the Epics that belong to them. Manual
 prose in `## Milestones` is preserved across automated updates; `## Epic Index` rows are
-appended by `mpos plan epic create`. See `.mpos/rules/planning-rules.md` §4.
+updated when you add epics (`mpos doc create epic`). See `.mpos/rules/planning-rules.md` §4.
 
 ## Milestones
 
@@ -29,7 +29,7 @@ _(Describe the goal of this milestone and roughly when it should land.)_
 
 | ID | Title | Status | Milestone |
 |----|-------|--------|-----------|
-| _(none yet — created via `mpos plan epic create`)_ | | | |
+| _(none yet — created via `mpos doc create epic`)_ | | | |
 
 ## Related Documents
 

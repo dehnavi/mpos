@@ -3,7 +3,7 @@ import {
   upsertSection,
   updateFrontmatter,
 } from '../utils/markdownUtils';
-import { getTopLevelHeadings, findSection } from './SectionLocator';
+import { parseHeadings } from './SectionLocator';
 import { DocumentFrontmatter } from '../domain/types';
 
 /** Thrown when an edit would violate an AI-safety invariant without `--force`. */
@@ -18,21 +18,26 @@ export function replaceSection(
   raw: string,
   heading: string,
   newBody: string,
-  opts: { force?: boolean } = {}
+  opts: { force?: boolean; append?: boolean } = {}
 ): string {
   const force = opts.force ?? false;
-
-  const section = findSection(raw, heading, 2);
-  if (!section && !force) {
+  const outline = (text: string) => parseHeadings(text)
+    .filter((h) => h.level <= 2)
+    .map((h) => `${'#'.repeat(h.level)} ${h.heading}`);
+  const before = outline(raw);
+  const matches = before.filter((line) => line.toLowerCase() === `## ${heading.toLowerCase()}`);
+  if (matches.length > 1) throw new SectionEditError(`Ambiguous section "${heading}".`);
+  if (!matches.length && !force) {
     throw new SectionEditError(
       `Section "${heading}" not found. Use --force to add a new top-level section ` +
         '(not recommended — see .mpos/rules/ai-safety-rules.md).'
     );
   }
 
-  const before = getTopLevelHeadings(raw);
-  const updated = upsertSection(raw, heading, newBody, 2);
-  const after = getTopLevelHeadings(updated);
+  const updated = opts.append
+    ? appendToSectionRaw(raw, heading, newBody)
+    : upsertSection(raw, heading, newBody, 2);
+  const after = outline(updated);
 
   if (!force && JSON.stringify(before) !== JSON.stringify(after)) {
     throw new SectionEditError(
@@ -43,11 +48,6 @@ export function replaceSection(
   }
 
   return updated;
-}
-
-/** Append content to the end of a top-level section. Never changes the heading set. */
-export function appendToSection(raw: string, heading: string, additionalContent: string): string {
-  return appendToSectionRaw(raw, heading, additionalContent);
 }
 
 /**

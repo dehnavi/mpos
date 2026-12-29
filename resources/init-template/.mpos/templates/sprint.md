@@ -20,7 +20,7 @@ _(One or two sentences: the single most important outcome of this sprint.)_
 
 ## Scope
 
-_(Populated by `mpos sprint plan --sprint {{id}}`. Each item links to a Story or Task
+_(List Stories/Tasks assigned to this sprint. Each item links to a Story or Task
 and shows its current status at the time it was added to scope.)_
 
 | Item | Type | Status |
@@ -39,7 +39,7 @@ and shows its current status at the time it was added to scope.)_
 ## Definition of Done
 
 - [ ] All scoped Stories/Tasks have `status: done`.
-- [ ] `mpos conflict scan` reports no new `critical` findings introduced this sprint.
+- [ ] `mpos doctor` reports no new `critical` findings introduced this sprint.
 - [ ] Change report generated for any significant scope changes.
 
 ## Related Documents

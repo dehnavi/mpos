@@ -120,6 +120,7 @@ async function runInit(options: InitOptions): Promise<void> {
   console.log('    2. mpos doc create epic "..."   — create your first epic');
   console.log('    3. mpos status                  — check project status');
   console.log('    4. mpos ide                     — open the browser IDE');
+  console.log('    5. mpos mcp --write             — MCP for AI assistants');
   console.log('');
   console.log('  Tip: Run mpos --help to see all available commands.');
   console.log('');

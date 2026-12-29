@@ -133,7 +133,7 @@ async function runAiInteractive(options: { model?: string }): Promise<void> {
 
   if (!config.ai?.enabled) {
     logger.error('AI is not enabled.');
-    logger.info('Enable it in .mpos/config.json.');
+    logger.info('Run `mpos ai config --provider ollama --model llama3.1` to enable it.');
     process.exitCode = 1;
     return;
   }

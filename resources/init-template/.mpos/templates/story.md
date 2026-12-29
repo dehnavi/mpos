@@ -33,7 +33,7 @@ edge cases, UX notes, links to designs.)_
 
 ## Tasks
 
-_(Linked as Tasks are created via `mpos task create --story {{id}}`.)_
+_(Linked as Tasks are created via `mpos doc create task "..." --story {{id}}`.)_
 
 - _(none yet)_
 

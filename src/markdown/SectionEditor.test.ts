@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import matter from 'gray-matter';
-import { replaceSection, appendToSection, updateFrontmatterFields, SectionEditError } from './SectionEditor';
+import { replaceSection, updateFrontmatterFields, SectionEditError } from './SectionEditor';
 import { getTopLevelHeadings } from './SectionLocator';
 
 const RAW = `---
@@ -60,9 +60,9 @@ describe('replaceSection', () => {
   });
 });
 
-describe('appendToSection', () => {
+describe('section boundaries', () => {
   it('appends content to the end of an existing section without changing the heading set', () => {
-    const updated = appendToSection(RAW, 'Summary', 'Extra detail.');
+    const updated = replaceSection(RAW, 'Summary', 'Extra detail.', { append: true });
     const { content } = matter(updated);
 
     expect(content).toContain('Original summary.');
@@ -75,12 +75,22 @@ describe('appendToSection', () => {
     expect(extraIdx).toBeGreaterThan(summaryIdx);
   });
 
-  it('creates a new top-level section when the heading does not exist', () => {
-    const updated = appendToSection(RAW, 'Notes', 'A new note.');
-    const { content } = matter(updated);
+  it('applies the same heading safeguards to append and replacement', () => {
+    expect(() => replaceSection(RAW, 'Notes', 'New', { append: true })).toThrow(SectionEditError);
+    for (const append of [true, false]) {
+      for (const text of ['## Extra', '# Title', '  ## Extra', '```']) {
+        expect(() => replaceSection(RAW, 'Summary', text, { append })).toThrow(SectionEditError);
+      }
+      expect(() => replaceSection(RAW + '## Summary\n', 'Summary', 'new', { append })).toThrow(SectionEditError);
+    }
+  });
 
-    expect(getTopLevelHeadings(content)).toEqual(['Summary', 'Description', 'Notes']);
-    expect(content).toContain('A new note.');
+  it('edits nested text through the next real H2, ignoring headings inside fenced examples', () => {
+    const raw = RAW.replace('Original summary.', '### Details\nOld\n```\n## Description\n```');
+    const updated = replaceSection(raw, 'Summary', '### Details\nNew');
+    expect(updated).toBe(RAW.replace('Original summary.', '### Details\nNew'));
+    const appended = replaceSection(raw, 'Summary', 'Last', { append: true });
+    expect(appended).toContain('## Description\n```\n\nLast\n\n## Description');
   });
 });
 

@@ -83,6 +83,10 @@ describe('applyDocUpdate', () => {
     expect(() => applyDocUpdate(makeDoc(RAW), { section: 'Nonexistent', text: 'x' })).toThrow(SectionEditError);
   });
 
+  it('rejects a status that is invalid for the document type', () => {
+    expect(() => applyDocUpdate(makeDoc(RAW), { status: 'nope' })).toThrow(SectionEditError);
+  });
+
   it('leaves the document unchanged when neither section nor status is provided', () => {
     const updated = applyDocUpdate(makeDoc(RAW), {});
     const { content } = matter(updated);

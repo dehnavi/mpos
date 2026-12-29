@@ -48,7 +48,7 @@ export async function searchDocuments(
     }
 
     const haystacks = [String(fm.id), String(fm.title), ...(Array.isArray(fm.tags) ? (fm.tags as string[]) : []), doc.body];
-    if (haystacks.some((h) => h.toLowerCase().includes(q))) {
+    if (!q || haystacks.some((h) => h.toLowerCase().includes(q))) {
       const matchingLine = doc.body.split('\n').find((line) => line.toLowerCase().includes(q));
       const snippet = (matchingLine ?? String(fm.title)).trim().slice(0, 160);
       results.push({ id: String(fm.id), title: String(fm.title), type: String(fm.type), path: doc.relPath, snippet });

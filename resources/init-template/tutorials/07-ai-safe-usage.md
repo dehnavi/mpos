@@ -95,7 +95,7 @@ From [`.mpos/rules/ai-safety-rules.md`](../.mpos/rules/ai-safety-rules.md) §7:
 - [ ] New markers use the exact syntax from
       [`.mpos/rules/markdown-rules.md`](../.mpos/rules/markdown-rules.md) §3.
 - [ ] Significant changes have a `changes/requests/CR-NNN-*.md`.
-- [ ] `mpos doc validate` and `mpos conflict scan` pass (or findings are understood).
+- [ ] `mpos doc validate` / `mpos doctor` pass (or findings are understood).
 
 ## Common Mistakes — Quick Reference
 
