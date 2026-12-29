@@ -1,5 +1,11 @@
 # MPOS
 
+<p align="center">
+  <img src="assets/logo.png" alt="MPOS logo" width="180">
+</p>
+
+![MPOS banner](assets/banner.png)
+
 **Belgeler:** [English](README.md) · [فارسی](README.fa.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md)
 
 MPOS ürün belgelerini ve planlamayı depodaki sıradan Markdown dosyaları olarak tutar. Veritabanı yoktur. Siz ve araçlarınız aynı dosyaları okur ve düzenler.
@@ -14,13 +20,20 @@ Bu proje **açık kaynaktır** (MIT). Fork edin, değiştirin, dilediğiniz gibi
 npm install markdownmpos
 ```
 
-Bu yeter. Proje klasöründen `npx mpos` ile çalıştırın. `mpos` komutunu PATH’e almak için:
+Bu yeter. Proje klasöründen `npx mpos` ile çalıştırın. PATH için:
 
 ```bash
 npm install -g markdownmpos
 ```
 
 Paket: [npmjs.com/package/markdownmpos](https://www.npmjs.com/package/markdownmpos)
+
+```bash
+mpos --help
+mpos -v
+```
+
+`--debug` ayrıntılı log. `--silent` yalnızca hatalar.
 
 ## Deneyin
 
@@ -33,31 +46,141 @@ mpos doc update --id STORY-001 --section "Summary" --text "A user can create a w
 mpos status
 ```
 
-`init` var olan dosyaların üzerine yazmaz. Canlı belgeler (`docs/prd.md` ve diğerleri) bir kez oluşturulur; sonra tek bir `##` bölümünü `mpos doc update` ile değiştirirsiniz.
+`init` var olan dosyaların üzerine yazmaz. Canlı belgeler bir kez oluşur; sonra tek `##` bölümünü `mpos doc update` ile değiştirirsiniz. `mpos plan` veya `mpos conflict scan` yoktur.
 
 ## Komutlar
 
-| Komut | Ne işe yarar |
-|---------|----------------|
-| `mpos init` | Klasörleri ve şablonları kurar |
-| `mpos doctor` | Çalışma alanını kontrol eder |
-| `mpos status` | Sayılar, sprint, Git |
-| `mpos doc create` | epic, story, task, sprint, decision, change-request, change-report |
-| `mpos doc update` | Bir bölüm ve/veya `status` |
-| `mpos doc validate` | Şema, başlıklar, bağlantılar |
-| `mpos doc diff` | Bir kimlik için Git diff |
-| `mpos search` | Metin veya işaretler |
-| `mpos ide` | Yerel tarayıcı arayüzü |
-| `mpos ai` | İsteğe bağlı yerel LLM |
-| `mpos mcp` | Yapay zekâ asistanları için MCP (okuma ve yazma) |
+`init` ve `--help` dışında komutları başlatılmış bir çalışma alanında çalıştırın.
 
-`mpos plan` veya `mpos conflict scan` yoktur. Görevi `mpos doc update --id TASK-001 --status active` ile değiştirin.
+### `mpos init`
 
-## MCP bağlantısı
+Geçerli dizinde `.mpos/`, belgeler, planlama klasörleri ve şablonlar oluşturur.
 
-`mpos mcp` [Model Context Protocol](https://modelcontextprotocol.io) konuşur (**stdio**). Cursor, Claude Desktop veya herhangi bir MCP istemcisini **başlatılmış** bir çalışma alanına yöneltin. `--root` için **mutlak** yol kullanın.
+```bash
+mpos init --name "My Project"
+mpos init --name "My Project" --description "Short note" --git-init
+mpos init --dry-run
+```
 
-Okuma ve yazma varsayılan olarak açıktır. `--readonly` yazmayı kapatır. `--ai` `complete_section` aracını ekler (yalnızca taslak; kaydetmez).
+| Bayrak | Anlam |
+|------|---------|
+| `-n, --name` | Proje adı |
+| `-d, --description` | Kısa açıklama |
+| `--git-init` | Repo yoksa `git init` |
+| `--dry-run` | Yalnızca önizleme |
+
+### `mpos doctor`
+
+Klasörler, zorunlu belgeler, yapılandırma ve doğrulama.
+
+```bash
+mpos doctor
+```
+
+### `mpos status`
+
+Proje adı, türe ve duruma göre sayılar, aktif sprint, doğrulama, Git.
+
+```bash
+mpos status
+```
+
+### `mpos doc create`
+
+Şablondan belge. Türler: `epic`, `story`, `task`, `sprint`, `decision`, `change-request`, `change-report`.
+
+```bash
+mpos doc create epic "Team workspaces"
+mpos doc create story "Create a workspace" --epic EPIC-001
+mpos doc create task "Draw the form" --story STORY-001 --owner ada --priority high
+mpos doc create decision "Use Postgres"
+mpos doc create --dry-run epic "Preview only"
+```
+
+| Bayrak | Anlam |
+|------|---------|
+| `--epic <id>` | Üst epic (`story` için zorunlu) |
+| `--story <id>` | Üst story (`task` için zorunlu) |
+| `--owner <name>` | Sahip |
+| `--priority` | `critical` \| `high` \| `medium` \| `low` |
+| `--dry-run` | Yazma |
+
+Görev sütunu: `mpos doc update --id TASK-001 --status active`.
+
+### `mpos doc update`
+
+**Tek** bir `##` bölümünü değiştirir veya ekler ve/veya `status` yazar. `--force` olmadan yeni başlık açmaz (AI için kullanmayın).
+
+```bash
+mpos doc update --id STORY-001 --section "Summary" --text "A user can create a workspace."
+mpos doc update --id STORY-001 --section "Acceptance Criteria" --file ./notes.md --append
+mpos doc update --id TASK-001 --status done
+```
+
+| Bayrak | Anlam |
+|------|---------|
+| `--id` | Belge kimliği |
+| `--section` | Tam `##` başlığı |
+| `--text` | Yeni gövde |
+| `--file` | Dosyadan gövde |
+| `--append` | Üzerine yazmak yerine ekle |
+| `--status` | Frontmatter durumu |
+| `--force` | Başlık kümesi veya id/type değişimine izin |
+
+### `mpos doc validate`
+
+Şema, başlıklar, bağlantılar, yinelenen id. Kimlik yoksa tüm alan.
+
+```bash
+mpos doc validate
+mpos doc validate STORY-001
+```
+
+### `mpos doc diff`
+
+Bir belge için Git diff (`--staged` indeks).
+
+```bash
+mpos doc diff --id STORY-001
+mpos doc diff --id STORY-001 --staged
+```
+
+### `mpos search`
+
+Başlık, id, etiket, gövde veya `OPEN_QUESTION`, `RISK`, `BUSINESS_RULE`.
+
+```bash
+mpos search "workspace"
+mpos search --type story
+mpos search --marker OPEN_QUESTION
+mpos search "api" --json
+```
+
+### `mpos ide`
+
+Yerel tarayıcı arayüzü. Port ve host `.mpos/config.json`.
+
+```bash
+mpos ide
+mpos ide --port 4310 --host 127.0.0.1
+```
+
+### `mpos ai`
+
+İsteğe bağlı yerel LLM.
+
+| Komut | Anlam |
+|---------|---------|
+| `mpos ai config` | Ayarları göster veya provider / url / model |
+| `mpos ai models` | Çalışan sunucudaki modeller |
+| `mpos ai complete "<prompt>"` | Taslak yazdır (kaydetmez) |
+| `mpos ai interactive` | Sohbet |
+
+[Yapay zekâ bağlantısı](#yapay-zekâ-bağlantısı).
+
+### `mpos mcp`
+
+Asistanlar için MCP stdio. [MCP bağlantısı](#mcp-bağlantısı).
 
 ```bash
 mpos mcp --root /absolute/path/to/workspace
@@ -65,7 +188,13 @@ mpos mcp --root /absolute/path/to/workspace --readonly
 mpos mcp --root /absolute/path/to/workspace --ai
 ```
 
-`command` `mpos` veya `markdownmpos` olabilir. Binary PATH’te değilse `npx` kullanın:
+## MCP bağlantısı
+
+`mpos mcp` [Model Context Protocol](https://modelcontextprotocol.io) konuşur (**stdio**). Cursor, Claude Desktop veya başka bir MCP istemcisini **başlatılmış** alana yöneltin. `--root` **mutlak** yol olsun.
+
+Okuma ve yazma varsayılan açık. `--readonly` yazmayı kapatır. `--ai` `complete_section` ekler. `--write` yok sayılır.
+
+PATH yoksa `npx`:
 
 ```json
 {
@@ -80,7 +209,7 @@ mpos mcp --root /absolute/path/to/workspace --ai
 
 ### Cursor
 
-Proje dosyası `.cursor/mcp.json` veya kullanıcı dosyası `~/.cursor/mcp.json`:
+`.cursor/mcp.json` veya `~/.cursor/mcp.json`:
 
 ```json
 {
@@ -93,75 +222,97 @@ Proje dosyası `.cursor/mcp.json` veya kullanıcı dosyası `~/.cursor/mcp.json`
 }
 ```
 
-Kaydettikten sonra Cursor’ı yeniden başlatın (veya MCP’yi yenileyin).
+Kaydettikten sonra Cursor’ı yeniden başlatın.
 
 ### Claude Desktop
 
-Claude yapılandırmasını düzenleyin (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`) ve aynı `mcpServers` bloğunu koyun. Claude Desktop’ı yeniden başlatın.
+macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` — aynı `mcpServers` bloğu.
 
-### Araçlar ve güvenli düzenleme
+### Araçlar
 
 | Araç | Rol |
 |------|------|
-| `list_documents` | Belgeleri listeler, isteğe bağlı tür süzgeci |
-| `get_document` | Bir belgeyi ve `revision` değerini yükler |
-| `search_documents` | Metin veya işaret arar |
-| `validate_workspace` | Şema, başlıklar, bağlantılar |
-| `workspace_status` | Sayılar ve sprint |
-| `update_document` | Bir `##` bölümü ve/veya `status` (`revision` gerekir) |
-| `create_document` | Yeni epic / story / task / … |
-| `complete_section` | `--ai` verdiyseniz taslak metin |
+| `list_documents` | Liste |
+| `get_document` | Belge ve `revision` |
+| `search_documents` | Arama |
+| `validate_workspace` | Doğrulama |
+| `workspace_status` | Sayılar |
+| `update_document` | Bir `##` ve/veya `status` |
+| `create_document` | Yeni belge |
+| `complete_section` | `--ai` ile taslak |
 
-1. `get_document` çağırın (`prd`, `EPIC-001`, …) ve `revision` değerini saklayın.
-2. Tek bir `##` bölümünü (veya `status`) `update_document` ve o `revision` ile değiştirin.
-3. Revision uyuşmazsa yeniden okuyun — dosyayı başka bir süreç değiştirmiştir.
-4. Yeni başlık uydurmayın. MCP’de `--force` yoktur.
+1. `get_document`, `revision` sakla.
+2. `update_document` ile tek bölüm.
+3. Uyuşmazlıkta yeniden oku.
+4. Başlık uydurma. MCP’de `--force` yok.
 
-Kaynaklar `mpos://doc/STORY-001` biçimindedir.
+Kaynak: `mpos://doc/STORY-001`.
 
 ## Yapay zekâ bağlantısı
 
-Yapay zekâ isteğe bağlıdır. **Yerel** bir sunucuya bağlanır: Ollama, LM Studio veya OpenAI uyumlu bir HTTP API. `--url` ile bir bulut adresine işaret etmedikçe veri bulut modeline gitmez.
-
-1. Sunucuyu başlatın (Ollama varsayılanı: `http://127.0.0.1:11434`, LM Studio çoğu zaman `http://127.0.0.1:1234`).
-2. Çalışma alanında açın:
+İsteğe bağlı. **Yerel** sunucu: Ollama, LM Studio veya OpenAI uyumlu HTTP.
 
 ```bash
 mpos ai config --provider ollama --url http://127.0.0.1:11434 --model llama3.1
 mpos ai config --provider lmstudio --url http://127.0.0.1:1234 --model local-model
-mpos ai config --provider openai-compatible --url http://127.0.0.1:1234 --model local-model
-```
-
-3. Bağlantıyı kontrol edin:
-
-```bash
 mpos ai models
-mpos ai config
-```
-
-4. Bir bölüm taslağı üretin (metni yazdırır; dosyaya yazmaz):
-
-```bash
 mpos ai complete "Acceptance criteria for a unique workspace name" --doc STORY-001 --section "Acceptance Criteria"
 ```
 
-Markdown’a koymak isterseniz `mpos doc update` ile kaydedin.
+Kaydetmek için `mpos doc update`. `--disable` ayarları silmeden kapatır. `mpos ai interactive`. MCP için `--ai`. `--force` kullanmayın.
 
-`--disable` ayarları silmeden yapay zekâyı kapatır. Etkileşimli sohbet: `mpos ai interactive`.
+## Çalışma alanı düzeni
 
-MCP istemcisinin aynı şekilde taslak üretmesi için MCP argümanlarına `--ai` ekleyin. `complete_section` yine yazmaz; istemci güncel `revision` ile `update_document` çağırmalıdır.
+`mpos init` sonrası:
 
-AI veya MCP düzenlemelerinde `--force` kullanmayın. Değişikliği tek bir `##` başlığında tutun.
+```
+.mpos/config.json     ayarlar
+.mpos/templates/      şablonlar
+.mpos/rules/          kurallar
+.mpos/examples/       örnekler
+docs/
+planning/
+tasks/
+decisions/
+changes/
+tutorials/
+```
+
+Hepsi Markdown + YAML frontmatter. Git isteğe bağlı.
 
 ## Geliştirme
-
-Kaynak bu GitHub deposudur. Klonlayın ve dilediğiniz gibi çalışın:
 
 ```bash
 npm install
 npm test
 npm run build
+npm start
 ```
+
+`npm start` → `dist/index.js`. `npm run dev` → `ts-node`. Test: Vitest. Derleme: `tsc` → `dist/`.
+
+### Kaynak ağacı
+
+```
+src/index.ts              CLI girişi
+src/cli/                  commander
+src/mcp.ts                MCP
+src/markdown/             bölüm düzenleme
+src/config/
+src/validation/
+src/git/
+src/ide/
+src/ai/
+src/search/
+src/status/
+src/templates/
+src/domain/
+src/utils/
+resources/init-template/
+resources/ide-web/
+```
+
+Canlı belge düzeni tek `##` bölümünde kalmalı (`SectionEditor` / `applyDocUpdate`).
 
 ## Lisans
 

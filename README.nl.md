@@ -1,10 +1,16 @@
 # MPOS
 
+<p align="center">
+  <img src="assets/logo.png" alt="MPOS logo" width="180">
+</p>
+
+![MPOS banner](assets/banner.png)
+
 **Docs:** [English](README.md) · [فارسی](README.fa.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md)
 
-MPOS bewaart productdocs en planning als gewone Markdown-bestanden in je repo. Er is geen database. Jij en je tools lezen en bewerken dezelfde bestanden.
+MPOS bewaart productdocs en planning als Markdown in je repo. Er is geen database. Jij en je tools lezen en bewerken dezelfde bestanden.
 
-Het CLI-commando is `mpos`. `markdownmpos` is hetzelfde commando. Node.js 18 of nieuwer.
+Het CLI is `mpos`. `markdownmpos` is hetzelfde commando. Node.js 18 of nieuwer.
 
 Dit project is **open source** (MIT). Fork het, pas het aan en ontwikkel het zoals je wilt.
 
@@ -14,13 +20,20 @@ Dit project is **open source** (MIT). Fork het, pas het aan en ontwikkel het zoa
 npm install markdownmpos
 ```
 
-Dat is genoeg. Vanuit de projectmap draai je het met `npx mpos`. Om `mpos` op je PATH te zetten:
+Dat is genoeg. Vanuit de projectmap: `npx mpos`. Voor PATH:
 
 ```bash
 npm install -g markdownmpos
 ```
 
 Pakket: [npmjs.com/package/markdownmpos](https://www.npmjs.com/package/markdownmpos)
+
+```bash
+mpos --help
+mpos -v
+```
+
+`--debug` uitgebreide logs. `--silent` alleen fouten.
 
 ## Uitproberen
 
@@ -33,31 +46,141 @@ mpos doc update --id STORY-001 --section "Summary" --text "A user can create a w
 mpos status
 ```
 
-`init` overschrijft bestaande bestanden niet. Levende docs (`docs/prd.md` en de rest) worden één keer aangemaakt; daarna wijzig je één `##`-sectie met `mpos doc update`.
+`init` overschrijft bestaande bestanden niet. Levende docs ontstaan één keer; daarna één `##`-sectie met `mpos doc update`. Er is geen `mpos plan` of `mpos conflict scan`.
 
 ## Commando’s
 
-| Commando | Wat het doet |
-|---------|----------------|
-| `mpos init` | Mappen en sjablonen klaarzetten |
-| `mpos doctor` | Workspace controleren |
-| `mpos status` | Tellingen, sprint, Git |
-| `mpos doc create` | epic, story, task, sprint, decision, change-request, change-report |
-| `mpos doc update` | Eén sectie en/of `status` |
-| `mpos doc validate` | Schema, koppen, links |
-| `mpos doc diff` | Git-diff voor één id |
-| `mpos search` | Tekst of markers |
-| `mpos ide` | Lokale browser-UI |
-| `mpos ai` | Optioneel lokaal LLM |
-| `mpos mcp` | MCP voor AI-assistenten (lezen en schrijven) |
+Behalve `init` en `--help` in een geïnitialiseerde workspace uitvoeren.
 
-Er is geen `mpos plan` of `mpos conflict scan`. Wijzig een taak met `mpos doc update --id TASK-001 --status active`.
+### `mpos init`
 
-## MCP verbinden
+Maakt `.mpos/`, docs, planningsmappen en sjablonen in de huidige map.
 
-`mpos mcp` spreekt het [Model Context Protocol](https://modelcontextprotocol.io) over **stdio**. Richt Cursor, Claude Desktop of een andere MCP-client op een **geïnitialiseerde** workspace. Gebruik een **absoluut** pad voor `--root`.
+```bash
+mpos init --name "My Project"
+mpos init --name "My Project" --description "Short note" --git-init
+mpos init --dry-run
+```
 
-Lezen en schrijven staan standaard aan. `--readonly` zet schrijven uit. `--ai` voegt de tool `complete_section` toe (alleen concept; slaat niet op).
+| Vlag | Betekenis |
+|------|---------|
+| `-n, --name` | Projectnaam |
+| `-d, --description` | Korte beschrijving |
+| `--git-init` | `git init` als er nog geen repo is |
+| `--dry-run` | Alleen voorvertoning |
+
+### `mpos doctor`
+
+Mappen, verplichte docs, config en validatie.
+
+```bash
+mpos doctor
+```
+
+### `mpos status`
+
+Naam, telling per type en status, actieve sprint, validatie, Git.
+
+```bash
+mpos status
+```
+
+### `mpos doc create`
+
+Document uit een sjabloon. Types: `epic`, `story`, `task`, `sprint`, `decision`, `change-request`, `change-report`.
+
+```bash
+mpos doc create epic "Team workspaces"
+mpos doc create story "Create a workspace" --epic EPIC-001
+mpos doc create task "Draw the form" --story STORY-001 --owner ada --priority high
+mpos doc create decision "Use Postgres"
+mpos doc create --dry-run epic "Preview only"
+```
+
+| Vlag | Betekenis |
+|------|---------|
+| `--epic <id>` | Bovenliggende epic (nodig voor `story`) |
+| `--story <id>` | Bovenliggende story (nodig voor `task`) |
+| `--owner <name>` | Eigenaar |
+| `--priority` | `critical` \| `high` \| `medium` \| `low` |
+| `--dry-run` | Niet schrijven |
+
+Taakkolom: `mpos doc update --id TASK-001 --status active`.
+
+### `mpos doc update`
+
+Vervangt of voegt **één** `##`-sectie toe en/of zet `status`. Geen nieuwe koppen zonder `--force` (niet voor AI).
+
+```bash
+mpos doc update --id STORY-001 --section "Summary" --text "A user can create a workspace."
+mpos doc update --id STORY-001 --section "Acceptance Criteria" --file ./notes.md --append
+mpos doc update --id TASK-001 --status done
+```
+
+| Vlag | Betekenis |
+|------|---------|
+| `--id` | Document-id |
+| `--section` | Exacte `##`-kop |
+| `--text` | Nieuwe tekst |
+| `--file` | Tekst uit bestand |
+| `--append` | Toevoegen i.p.v. vervangen |
+| `--status` | Frontmatter-status |
+| `--force` | Koppenset of id/type wijzigen |
+
+### `mpos doc validate`
+
+Schema, koppen, links, dubbele ids. Zonder id de hele workspace.
+
+```bash
+mpos doc validate
+mpos doc validate STORY-001
+```
+
+### `mpos doc diff`
+
+Git-diff voor één document (`--staged` voor de index).
+
+```bash
+mpos doc diff --id STORY-001
+mpos doc diff --id STORY-001 --staged
+```
+
+### `mpos search`
+
+Titel, id, tags, tekst of marker zoals `OPEN_QUESTION`.
+
+```bash
+mpos search "workspace"
+mpos search --type story
+mpos search --marker OPEN_QUESTION
+mpos search "api" --json
+```
+
+### `mpos ide`
+
+Lokale browser-UI. Poort en host uit `.mpos/config.json`.
+
+```bash
+mpos ide
+mpos ide --port 4310 --host 127.0.0.1
+```
+
+### `mpos ai`
+
+Optioneel lokaal LLM.
+
+| Commando | Betekenis |
+|---------|---------|
+| `mpos ai config` | Instellingen tonen of provider / url / model |
+| `mpos ai models` | Modellen van de draaiende server |
+| `mpos ai complete "<prompt>"` | Concept printen (slaat niet op) |
+| `mpos ai interactive` | Chat |
+
+Zie [AI verbinden](#ai-verbinden).
+
+### `mpos mcp`
+
+MCP-stdio voor assistenten. Zie [MCP verbinden](#mcp-verbinden).
 
 ```bash
 mpos mcp --root /absolute/path/to/workspace
@@ -65,7 +188,13 @@ mpos mcp --root /absolute/path/to/workspace --readonly
 mpos mcp --root /absolute/path/to/workspace --ai
 ```
 
-`command` mag `mpos` of `markdownmpos` zijn. Staat het binaire bestand niet op PATH, gebruik dan `npx`:
+## MCP verbinden
+
+`mpos mcp` spreekt het [Model Context Protocol](https://modelcontextprotocol.io) over **stdio**. Richt Cursor of Claude Desktop op een **geïnitialiseerde** workspace. `--root` **absoluut**.
+
+Lezen en schrijven staan aan. `--readonly` zet schrijven uit. `--ai` voegt `complete_section` toe. `--write` wordt genegeerd.
+
+Zonder PATH `npx`:
 
 ```json
 {
@@ -80,7 +209,7 @@ mpos mcp --root /absolute/path/to/workspace --ai
 
 ### Cursor
 
-Projectbestand `.cursor/mcp.json` of gebruikersbestand `~/.cursor/mcp.json`:
+`.cursor/mcp.json` of `~/.cursor/mcp.json`:
 
 ```json
 {
@@ -93,75 +222,97 @@ Projectbestand `.cursor/mcp.json` of gebruikersbestand `~/.cursor/mcp.json`:
 }
 ```
 
-Herstart Cursor daarna (of herlaad MCP).
+Herstart Cursor na opslaan.
 
 ### Claude Desktop
 
-Bewerk de Claude-config (macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`) en zet hetzelfde `mcpServers`-blok erin. Herstart Claude Desktop.
+macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` — hetzelfde `mcpServers`-blok.
 
-### Tools en veilig bewerken
+### Tools
 
 | Tool | Rol |
 |------|------|
-| `list_documents` | Docs lijsten, optioneel op type |
-| `get_document` | Eén doc en `revision` laden |
-| `search_documents` | Tekst of markers zoeken |
-| `validate_workspace` | Schema, koppen, links |
-| `workspace_status` | Tellingen en sprint |
-| `update_document` | Eén `##`-sectie en/of `status` (`revision` nodig) |
-| `create_document` | Nieuwe epic / story / task / … |
-| `complete_section` | Tekst schetsen als je `--ai` doorgaf |
+| `list_documents` | Lijst |
+| `get_document` | Document en `revision` |
+| `search_documents` | Zoeken |
+| `validate_workspace` | Validatie |
+| `workspace_status` | Tellingen |
+| `update_document` | Eén `##` en/of `status` |
+| `create_document` | Nieuw document |
+| `complete_section` | Concept met `--ai` |
 
-1. Roep `get_document` aan (`prd`, `EPIC-001`, …) en bewaar `revision`.
-2. Wijzig één `##`-sectie (of `status`) met `update_document` en die `revision`.
-3. Bij een revision-mismatch opnieuw lezen — iets anders wijzigde het bestand.
-4. Verzin geen koppen. MCP heeft geen `--force`.
+1. `get_document`, bewaar `revision`.
+2. Eén sectie met `update_document`.
+3. Bij mismatch opnieuw lezen.
+4. Geen koppen verzinnen. MCP heeft geen `--force`.
 
-Resources zien eruit als `mpos://doc/STORY-001`.
+Resources: `mpos://doc/STORY-001`.
 
 ## AI verbinden
 
-AI is optioneel. Het praat met een **lokale** server: Ollama, LM Studio of een OpenAI-compatibele HTTP-API. Er gaat niets naar een cloudmodel tenzij je `--url` daarop zet.
-
-1. Start de server (Ollama-standaard: `http://127.0.0.1:11434`, LM Studio vaak `http://127.0.0.1:1234`).
-2. Zet het aan in de workspace:
+Optioneel. **Lokale** server: Ollama, LM Studio of OpenAI-compatibele HTTP.
 
 ```bash
 mpos ai config --provider ollama --url http://127.0.0.1:11434 --model llama3.1
 mpos ai config --provider lmstudio --url http://127.0.0.1:1234 --model local-model
-mpos ai config --provider openai-compatible --url http://127.0.0.1:1234 --model local-model
-```
-
-3. Controleer de verbinding:
-
-```bash
 mpos ai models
-mpos ai config
-```
-
-4. Schets een sectie (print tekst; schrijft het bestand niet):
-
-```bash
 mpos ai complete "Acceptance criteria for a unique workspace name" --doc STORY-001 --section "Acceptance Criteria"
 ```
 
-Om het in Markdown te zetten: `mpos doc update`.
+Opslaan met `mpos doc update`. `--disable` zonder settings te wissen. `mpos ai interactive`. Voor MCP `--ai`. Geen `--force`.
 
-`--disable` zet AI uit zonder de instellingen te wissen. Interactieve chat: `mpos ai interactive`.
+## Workspace-indeling
 
-Laat een MCP-client hetzelfde schetsen door `--ai` aan de MCP-args toe te voegen. `complete_section` schrijft nog steeds niet; de client moet `update_document` aanroepen met de huidige `revision`.
+Na `mpos init`:
 
-Gebruik geen `--force` voor AI- of MCP-wijzigingen. Houd de wijziging in één `##`-kop.
+```
+.mpos/config.json
+.mpos/templates/
+.mpos/rules/
+.mpos/examples/
+docs/
+planning/
+tasks/
+decisions/
+changes/
+tutorials/
+```
+
+Alles Markdown plus YAML-frontmatter. Git is optioneel.
 
 ## Ontwikkelen
-
-De bron staat in deze GitHub-repo. Clone en werk eraan zoals je wilt:
 
 ```bash
 npm install
 npm test
 npm run build
+npm start
 ```
+
+`npm start` → `dist/index.js`. `npm run dev` → `ts-node`. Tests: Vitest. Build: `tsc` → `dist/`.
+
+### Bronboom
+
+```
+src/index.ts
+src/cli/
+src/mcp.ts
+src/markdown/
+src/config/
+src/validation/
+src/git/
+src/ide/
+src/ai/
+src/search/
+src/status/
+src/templates/
+src/domain/
+src/utils/
+resources/init-template/
+resources/ide-web/
+```
+
+Wijzig levende docs in één `##`-sectie (`SectionEditor` / `applyDocUpdate`).
 
 ## Licentie
 
