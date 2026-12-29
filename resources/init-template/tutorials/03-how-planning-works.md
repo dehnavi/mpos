@@ -30,26 +30,26 @@ Full rules: [`.mpos/rules/planning-rules.md`](../.mpos/rules/planning-rules.md).
 ## Creating an Epic
 
 ```bash
-mpos plan epic create "Team Workspaces"
+mpos doc create epic "Team Workspaces"
 ```
 
 This creates `planning/epics/EPIC-001-team-workspaces.md` from
-`.mpos/templates/epic.md`, assigns the next `EPIC-NNN` ID, and adds a row to
-`planning/roadmap.md` under `## Epic Index`.
+`.mpos/templates/epic.md` and assigns the next `EPIC-NNN` ID. Add a roadmap row
+yourself if you keep an epic index.
 
 ## Creating a Story
 
 ```bash
-mpos plan story create "Create a new workspace" --epic EPIC-001
+mpos doc create story "Create a new workspace" --epic EPIC-001
 ```
 
-Creates `planning/stories/STORY-001-create-a-new-workspace.md`, sets `epic: EPIC-001`
-in its frontmatter, and adds a link to it under `## Stories` in `EPIC-001`.
+Creates `planning/stories/STORY-001-create-a-new-workspace.md` with `epic: EPIC-001`.
+Link it from the epic `## Stories` section when you want the reverse pointer.
 
 ## Creating Tasks
 
 ```bash
-mpos task create "Implement workspace creation API" --story STORY-001
+mpos doc create task "Implement workspace creation API" --story STORY-001
 ```
 
 Creates `tasks/backlog/TASK-001-implement-workspace-creation-api.md` with
@@ -58,13 +58,11 @@ Creates `tasks/backlog/TASK-001-implement-workspace-creation-api.md` with
 ## Sprints & the Roadmap
 
 ```bash
-mpos sprint create "Sprint 1 — Workspace Foundations"
-mpos sprint plan --sprint SPRINT-001 --add STORY-001 --add TASK-001
+mpos doc create sprint "Sprint 1 — Workspace Foundations"
 ```
 
-`sprint create` makes `planning/sprints/SPRINT-001-sprint-1-workspace-foundations.md`.
-`sprint plan` sets `sprint: SPRINT-001` on the named items and lists them under
-`## Scope` in the sprint document with their current status.
+That creates `planning/sprints/SPRINT-001-sprint-1-workspace-foundations.md`. Put story
+and task ids in `## Scope` and set `sprint:` on those documents with `mpos doc update`.
 
 `planning/roadmap.md` is the index of Epics and milestones — see
 [`.mpos/rules/planning-rules.md`](../.mpos/rules/planning-rules.md) §4. It is not
@@ -76,21 +74,20 @@ A task's `status` field and the directory it lives in (`tasks/backlog|active|blo
 must always match. Use:
 
 ```bash
-mpos task move TASK-001 active
+mpos doc update --id TASK-001 --status active
 ```
 
-This moves the file from `tasks/backlog/` to `tasks/active/` **and** updates
-`status: active` in its frontmatter, in one operation. Never move the file manually.
+Then move the file from `tasks/backlog/` to `tasks/active/` so the folder matches
+`status`. There is no combined `task move` command.
 
 ## Full Example
 
 ```bash
-mpos plan epic create "Team Workspaces"
-mpos plan story create "Create a new workspace" --epic EPIC-001
-mpos task create "Implement workspace creation API" --story STORY-001
-mpos sprint create "Sprint 1 — Workspace Foundations"
-mpos sprint plan --sprint SPRINT-001 --add STORY-001 --add TASK-001
-mpos task move TASK-001 active
+mpos doc create epic "Team Workspaces"
+mpos doc create story "Create a new workspace" --epic EPIC-001
+mpos doc create task "Implement workspace creation API" --story STORY-001
+mpos doc create sprint "Sprint 1 — Workspace Foundations"
+mpos doc update --id TASK-001 --status active
 mpos status
 ```
 

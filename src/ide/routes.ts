@@ -14,11 +14,10 @@ import { MARKER_NAMES } from '../utils/markdownUtils';
 import { MPOSConfig, STATUS_VALUES, DocumentType, ID_PREFIXES } from '../domain/types';
 import { nextId } from '../config/ConfigStore';
 import { loadTemplate, renderTemplate, stripLeadingComments, TemplateName } from '../templates/TemplateRegistry';
-import { slugify } from '../utils/slugify';
 import { complete, listModels, AICompletionRequest } from '../ai/AIService';
 
-function docToJson(doc: MarkdownDocument) {
-  const sections = parseSections(doc.body)
+async function docToJson(doc: MarkdownDocument) {
+  const sections = parseSections(doc.body, true)
     .filter((s) => s.level === 2)
     .map((s) => ({ heading: s.heading, content: s.content, markers: s.markers }));
 
@@ -26,7 +25,7 @@ function docToJson(doc: MarkdownDocument) {
     path: doc.relPath,
     frontmatter: doc.frontmatter,
     body: doc.body,
-    html: renderMarkdownHtml(doc.body),
+    html: await renderMarkdownHtml(doc.body),
     sections,
     markers: extractMarkers(doc.body),
   };
@@ -67,7 +66,7 @@ export function createApiRouter(root: string, config: MPOSConfig): Router {
     try {
       const relPath = resolveSafeRelPath(root, String(req.query.path ?? ''));
       const doc = await repository.read(relPath);
-      res.json(docToJson(doc));
+      res.json(await docToJson(doc));
     } catch (err) {
       handleError(res, err);
     }
@@ -85,7 +84,7 @@ export function createApiRouter(root: string, config: MPOSConfig): Router {
       const raw = applyDocUpdate(doc, body);
       await repository.writeRaw(doc.absPath, raw);
       const updated = await repository.read(relPath);
-      res.json(docToJson(updated));
+      res.json(await docToJson(updated));
     } catch (err) {
       handleError(res, err);
     }
@@ -168,12 +167,12 @@ export function createApiRouter(root: string, config: MPOSConfig): Router {
           return;
         }
         const epicDoc = await repository.findById(parent);
-        if (!epicDoc) {
+        if (epicDoc?.frontmatter.type !== DocumentType.Epic) {
           res.status(400).json({ error: `Epic "${parent}" not found.` });
           return;
         }
         vars.epic_id = parent;
-        vars.epic_slug = slugify(String(epicDoc.frontmatter.title));
+        vars.epic_slug = path.basename(epicDoc.absPath, '.md').slice(parent.length + 1);
       }
 
       if (spec.type === DocumentType.Task) {
@@ -182,12 +181,12 @@ export function createApiRouter(root: string, config: MPOSConfig): Router {
           return;
         }
         const storyDoc = await repository.findById(parent);
-        if (!storyDoc) {
+        if (storyDoc?.frontmatter.type !== DocumentType.Story) {
           res.status(400).json({ error: `Story "${parent}" not found.` });
           return;
         }
         vars.story_id = parent;
-        vars.story_slug = slugify(String(storyDoc.frontmatter.title));
+        vars.story_slug = path.basename(storyDoc.absPath, '.md').slice(parent.length + 1);
         vars.epic_id = String(storyDoc.frontmatter.epic ?? '');
       }
 

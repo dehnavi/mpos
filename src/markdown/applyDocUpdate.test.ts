@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import matter from 'gray-matter';
+import { parseMarkdown } from '../utils/markdownUtils';
 import { applyDocUpdate } from './applyDocUpdate';
 import { SectionEditError } from './SectionEditor';
-import { parseMarkdown } from '../utils/markdownUtils';
 import { MarkdownDocument } from './DocumentRepository';
 import { DocumentFrontmatter } from '../domain/types';
 
@@ -43,7 +42,7 @@ function makeDoc(raw: string): MarkdownDocument {
 describe('applyDocUpdate', () => {
   it('replaces a section and bumps updated_at', () => {
     const updated = applyDocUpdate(makeDoc(RAW), { section: 'Summary', text: 'Updated summary.' });
-    const { data, content } = matter(updated);
+    const { frontmatter: data, content } = parseMarkdown(updated);
 
     expect(content).toContain('Updated summary.');
     expect(content).not.toContain('Original summary.');
@@ -52,7 +51,7 @@ describe('applyDocUpdate', () => {
 
   it('appends to a section when append is set', () => {
     const updated = applyDocUpdate(makeDoc(RAW), { section: 'Summary', text: 'Extra detail.', append: true });
-    const { content } = matter(updated);
+    const { content } = parseMarkdown(updated);
 
     expect(content).toContain('Original summary.');
     expect(content).toContain('Extra detail.');
@@ -60,7 +59,7 @@ describe('applyDocUpdate', () => {
 
   it('updates status', () => {
     const updated = applyDocUpdate(makeDoc(RAW), { status: 'in-progress' });
-    const { data, content } = matter(updated);
+    const { frontmatter: data, content } = parseMarkdown(updated);
 
     expect(data.status).toBe('in-progress');
     // Body is unchanged when only status is updated.
@@ -73,7 +72,7 @@ describe('applyDocUpdate', () => {
       text: 'Updated summary.',
       status: 'in-progress',
     });
-    const { data, content } = matter(updated);
+    const { frontmatter: data, content } = parseMarkdown(updated);
 
     expect(content).toContain('Updated summary.');
     expect(data.status).toBe('in-progress');
@@ -83,10 +82,14 @@ describe('applyDocUpdate', () => {
     expect(() => applyDocUpdate(makeDoc(RAW), { section: 'Nonexistent', text: 'x' })).toThrow(SectionEditError);
   });
 
+  it('rejects a status that is invalid for the document type', () => {
+    expect(() => applyDocUpdate(makeDoc(RAW), { status: 'nope' })).toThrow(SectionEditError);
+  });
+
   it('leaves the document unchanged when neither section nor status is provided', () => {
     const updated = applyDocUpdate(makeDoc(RAW), {});
-    const { content } = matter(updated);
-    const { content: originalContent } = matter(RAW);
+    const { content } = parseMarkdown(updated);
+    const { content: originalContent } = parseMarkdown(RAW);
 
     expect(content).toBe(originalContent);
   });

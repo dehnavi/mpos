@@ -25,8 +25,8 @@ etc. Link to the source: an [OPEN_QUESTION], an ADR, a conversation summary.)_
 
 ## Affected Documents
 
-- _(List every document expected to change, as relative links. `mpos change report`
-  will compare this list against what actually changed.)_
+- _(List every document expected to change, as relative links. The matching change
+  report should compare this list against what actually changed.)_
 
 ## Proposed Changes
 
@@ -45,6 +45,6 @@ _(Per affected document, describe the intended section-level edits. Be specific:
 
 <!--
 NOTE: Create this BEFORE making the change (see .mpos/rules/ai-safety-rules.md §5).
-After applying the change, run `mpos change report --request {{id}}` to generate the
+After applying the change, run `mpos doc create change-report` to create the
 matching report in changes/reports/.
 -->

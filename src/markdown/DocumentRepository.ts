@@ -1,4 +1,5 @@
 import * as path from 'path';
+import { realpath } from 'node:fs/promises';
 import { fileExists, listFiles, listMarkdownFiles, readFile, relativePath, writeFile } from '../utils/fileUtils';
 import { parseMarkdown, stringifyMarkdown } from '../utils/markdownUtils';
 import { slugify } from '../utils/slugify';
@@ -56,10 +57,11 @@ export class DocumentRepository {
 
   /** Find a document by its `<PREFIX>-NNN` ID or fixed-doc id (e.g. `prd`, `roadmap`). */
   async findById(id: string): Promise<MarkdownDocument | null> {
-    if (FIXED_DOCS[id]) {
+    if (Object.hasOwn(FIXED_DOCS, id)) {
       return this.tryRead(FIXED_DOCS[id]);
     }
 
+    if (!/^[A-Z]+-\d{3,}$/.test(id)) return null;
     const prefix = id.split('-')[0];
     const type = PREFIX_TO_TYPE[prefix];
     if (!type) return null;
@@ -92,7 +94,12 @@ export class DocumentRepository {
 
   async read(relPath: string): Promise<MarkdownDocument> {
     const normalized = relPath.replace(/\\/g, '/');
-    const absPath = path.join(this.root, normalized);
+    const absPath = path.resolve(this.root, normalized);
+    const relative = path.relative(this.root, absPath);
+    const canonical = path.resolve(await realpath(this.root), relative);
+    if (relative.startsWith('..') || path.isAbsolute(relative) || await realpath(absPath) !== canonical) {
+      throw new Error(`Expected a Markdown file inside the workspace, not a link: ${relPath}`);
+    }
     const raw = await readFile(absPath);
     const { frontmatter, content } = parseMarkdown(raw);
     return {

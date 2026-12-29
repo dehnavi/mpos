@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import matter from 'gray-matter';
-import { replaceSection, appendToSection, updateFrontmatterFields, SectionEditError } from './SectionEditor';
+import { parseMarkdown } from '../utils/markdownUtils';
+import { replaceSection, updateFrontmatterFields, SectionEditError } from './SectionEditor';
 import { getTopLevelHeadings } from './SectionLocator';
 
 const RAW = `---
@@ -29,7 +29,7 @@ Original description.
 describe('replaceSection', () => {
   it('replaces the content of an existing section without changing the heading set', () => {
     const updated = replaceSection(RAW, 'Summary', 'New summary text.');
-    const { content } = matter(updated);
+    const { content } = parseMarkdown(updated);
 
     expect(content).toContain('New summary text.');
     expect(content).not.toContain('Original summary.');
@@ -46,7 +46,7 @@ describe('replaceSection', () => {
 
   it('allows adding a new section when force is set', () => {
     const updated = replaceSection(RAW, 'Nonexistent', 'New section body.', { force: true });
-    const { content } = matter(updated);
+    const { content } = parseMarkdown(updated);
 
     expect(getTopLevelHeadings(content)).toEqual(['Summary', 'Description', 'Nonexistent']);
     expect(content).toContain('New section body.');
@@ -54,16 +54,16 @@ describe('replaceSection', () => {
 
   it('allows a heading-set change when force is set', () => {
     const updated = replaceSection(RAW, 'Summary', '## Sneaky Heading\n\nContent', { force: true });
-    const { content } = matter(updated);
+    const { content } = parseMarkdown(updated);
 
     expect(getTopLevelHeadings(content)).toContain('Sneaky Heading');
   });
 });
 
-describe('appendToSection', () => {
+describe('section boundaries', () => {
   it('appends content to the end of an existing section without changing the heading set', () => {
-    const updated = appendToSection(RAW, 'Summary', 'Extra detail.');
-    const { content } = matter(updated);
+    const updated = replaceSection(RAW, 'Summary', 'Extra detail.', { append: true });
+    const { content } = parseMarkdown(updated);
 
     expect(content).toContain('Original summary.');
     expect(content).toContain('Extra detail.');
@@ -75,19 +75,29 @@ describe('appendToSection', () => {
     expect(extraIdx).toBeGreaterThan(summaryIdx);
   });
 
-  it('creates a new top-level section when the heading does not exist', () => {
-    const updated = appendToSection(RAW, 'Notes', 'A new note.');
-    const { content } = matter(updated);
+  it('applies the same heading safeguards to append and replacement', () => {
+    expect(() => replaceSection(RAW, 'Notes', 'New', { append: true })).toThrow(SectionEditError);
+    for (const append of [true, false]) {
+      for (const text of ['## Extra', '# Title', '  ## Extra', '```']) {
+        expect(() => replaceSection(RAW, 'Summary', text, { append })).toThrow(SectionEditError);
+      }
+      expect(() => replaceSection(RAW + '## Summary\n', 'Summary', 'new', { append })).toThrow(SectionEditError);
+    }
+  });
 
-    expect(getTopLevelHeadings(content)).toEqual(['Summary', 'Description', 'Notes']);
-    expect(content).toContain('A new note.');
+  it('edits nested text through the next real H2, ignoring headings inside fenced examples', () => {
+    const raw = RAW.replace('Original summary.', '### Details\nOld\n```\n## Description\n```');
+    const updated = replaceSection(raw, 'Summary', '### Details\nNew');
+    expect(updated).toBe(RAW.replace('Original summary.', '### Details\nNew'));
+    const appended = replaceSection(raw, 'Summary', 'Last', { append: true });
+    expect(appended).toContain('## Description\n```\n\nLast\n\n## Description');
   });
 });
 
 describe('updateFrontmatterFields', () => {
   it('updates frontmatter fields and bumps updated_at', () => {
     const updated = updateFrontmatterFields(RAW, { status: 'in-progress' });
-    const { data } = matter(updated);
+    const { frontmatter: data } = parseMarkdown(updated);
 
     expect(data.status).toBe('in-progress');
     expect(data.id).toBe('STORY-001');
@@ -104,7 +114,7 @@ describe('updateFrontmatterFields', () => {
 
   it('allows changing id/type when force is set', () => {
     const updated = updateFrontmatterFields(RAW, { id: 'STORY-002', type: 'epic' }, { force: true });
-    const { data } = matter(updated);
+    const { frontmatter: data } = parseMarkdown(updated);
 
     expect(data.id).toBe('STORY-002');
     expect(data.type).toBe('epic');
@@ -112,8 +122,8 @@ describe('updateFrontmatterFields', () => {
 
   it('returns the input unchanged (aside from updated_at) when given no updates', () => {
     const updated = updateFrontmatterFields(RAW, {});
-    const { data, content } = matter(updated);
-    const { data: originalData, content: originalContent } = matter(RAW);
+    const { frontmatter: data, content } = parseMarkdown(updated);
+    const { frontmatter: originalData, content: originalContent } = parseMarkdown(RAW);
 
     expect(data.id).toBe(originalData.id);
     expect(data.status).toBe(originalData.status);

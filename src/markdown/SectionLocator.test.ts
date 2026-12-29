@@ -62,6 +62,13 @@ describe('getTopLevelHeadings', () => {
   });
 });
 
+describe('fenced examples', () => {
+  it('ignores headings inside fenced code', () => {
+    const doc = `${DOC}\n\`\`\`\n## Fake\n\`\`\`\n`;
+    expect(getTopLevelHeadings(doc)).toEqual(['Summary', 'Description', 'Acceptance Criteria']);
+  });
+});
+
 describe('findSection', () => {
   it('finds a level-2 section by exact heading text', () => {
     const section = findSection(DOC, 'Description', 2);

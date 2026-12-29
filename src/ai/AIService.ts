@@ -35,9 +35,8 @@ function buildProviderUrl(config: MPOSConfig, endpoint: string): string {
     case 'ollama':
       return `${base}/api/${endpoint}`;
     case 'lmstudio':
-      return `${base}/v1/${endpoint}`;
     case 'openai-compatible':
-      return `${base}/v1/${endpoint}`;
+      return `${base.replace(/\/v1$/, '')}/v1/${endpoint}`;
     default:
       return `${base}/api/${endpoint}`;
   }
@@ -67,7 +66,7 @@ export async function listModels(config: MPOSConfig): Promise<AIModelsResponse> 
 }
 
 export async function complete(config: MPOSConfig, request: AICompletionRequest): Promise<AICompletionResponse> {
-  const systemPrompt = request.systemPrompt || SYSTEM_PROMPT_BASE;
+  const systemPrompt = [SYSTEM_PROMPT_BASE, request.systemPrompt].filter(Boolean).join('\n');
 
   if (config.ai.provider === 'ollama') {
     const url = buildProviderUrl(config, 'generate');

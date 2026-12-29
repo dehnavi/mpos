@@ -1,5 +1,6 @@
 import { MarkdownDocument } from './DocumentRepository';
-import { appendToSection, replaceSection, updateFrontmatterFields } from './SectionEditor';
+import { replaceSection, SectionEditError, updateFrontmatterFields } from './SectionEditor';
+import { DocumentType, STATUS_VALUES } from '../domain/types';
 
 export interface ApplyDocUpdateOptions {
   /** Top-level (`##`) heading to update. */
@@ -24,14 +25,18 @@ export function applyDocUpdate(doc: MarkdownDocument, options: ApplyDocUpdateOpt
   let raw = doc.raw;
 
   if (options.section) {
-    const body = options.text ?? '';
-    raw = options.append
-      ? appendToSection(raw, options.section, body)
-      : replaceSection(raw, options.section, body, { force: options.force });
+    if (typeof options.text !== 'string') throw new SectionEditError('Section text is required.');
+    raw = replaceSection(raw, options.section, options.text, { append: options.append, force: options.force });
   }
 
   const frontmatterUpdates: Record<string, unknown> = {};
-  if (options.status) frontmatterUpdates.status = options.status;
+  if (options.status) {
+    const allowed = STATUS_VALUES[doc.frontmatter.type as DocumentType];
+    if (allowed && !allowed.includes(options.status)) {
+      throw new SectionEditError(`Invalid status. Expected one of: ${allowed.join(', ')}.`);
+    }
+    frontmatterUpdates.status = options.status;
+  }
 
   return updateFrontmatterFields(raw, frontmatterUpdates, { force: options.force });
 }

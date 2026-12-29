@@ -25,10 +25,9 @@ and `changes/` **is** the project state.
 
 ## Prerequisites
 
-- Node.js 18+ and npm.
+- Node.js 20 or 22+ and npm.
 - Git (recommended, not strictly required).
-- The `mpos` CLI installed (`npm install -g mpos`, or `npm link` from this repo during
-  development).
+- The `mpos` CLI (`npm install -g markdownmpos`).
 
 ## Initialize a Workspace
 
@@ -74,7 +73,7 @@ If `mpos init` is run in a directory that already has some of these files, it wi
 
 ```bash
 mpos doctor      # validate the workspace is set up correctly
-mpos status      # project health: active sprint, open conflicts, task counts
+mpos status      # project health: counts, active sprint, validation
 mpos search "workspace"   # find docs by title/tag/marker/text
 ```
 

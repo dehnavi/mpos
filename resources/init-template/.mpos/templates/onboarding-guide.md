@@ -38,14 +38,14 @@ _(A short welcome paragraph for new team members joining this project.)_
 | See current priorities | `planning/roadmap.md` |
 | Find my assigned work | `tasks/active/` |
 | Understand a past decision | `decisions/` |
-| Propose a significant change | `mpos change request` |
+| Propose a significant change | `mpos doc create change-request` |
 
 ## Daily Workflow
 
 1. `mpos status` — see active sprint, open conflicts, your tasks.
 2. Pick up a task from `tasks/active/`.
 3. Update the task's `## Notes` as you go (`mpos doc update`).
-4. Move it to `done` when finished: `mpos task move <ID> done`.
+4. Mark it done: `mpos doc update --id <ID> --status done` and move the file.
 5. If you discover new work, file it as a Story/Task — don't expand scope silently.
 
 ## Key Commands
@@ -53,7 +53,7 @@ _(A short welcome paragraph for new team members joining this project.)_
 ```bash
 mpos status              # project health overview
 mpos search "<query>"    # find docs by title/tag/marker/text
-mpos conflict scan        # check for contradictions/drift
+mpos doctor               # structure and document validation
 mpos doc validate          # check markdown/frontmatter conventions
 mpos ide                  # launch the local browser IDE
 ```

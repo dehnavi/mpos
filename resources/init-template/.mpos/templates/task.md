@@ -50,6 +50,6 @@ deferred.)_
 
 <!--
 NOTE: This task's `status` field MUST match the directory it lives in
-(tasks/backlog|active|blocked|done). Use `mpos task move {{id}} <status>` to change
+(tasks/backlog|active|blocked|done). Use `mpos doc update --id {{id}} --status …` and
 both together — see .mpos/rules/planning-rules.md.
 -->

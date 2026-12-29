@@ -1,6 +1,6 @@
-import matter from 'gray-matter';
+import yaml from 'js-yaml';
 import { DocumentFrontmatter, MarkdownSection } from '../domain/types';
-import { format } from 'date-fns';
+import { findSection, parseHeadings } from '../markdown/SectionLocator';
 
 /** Section marker names, per `.mpos/rules/markdown-rules.md` §3. */
 export const MARKER_NAMES = [
@@ -20,7 +20,7 @@ export type MarkerName = (typeof MARKER_NAMES)[number];
  * `- **[MARKER]** (optional-id) text`
  */
 const MARKER_LINE_RE =
-  /^\s*-\s+\*\*\[(BUSINESS_RULE|OPEN_QUESTION|CONFLICT|DECISION|ASSUMPTION|RISK|TODO)\]\*\*(?:\s+\(([A-Za-z0-9_-]+)\))?\s+(.*)$/;
+  /^\s*-\s+\*\*\[(BUSINESS_RULE|OPEN_QUESTION|CONFLICT|DECISION|ASSUMPTION|RISK|TODO)\](?:\s+\(([A-Za-z0-9_-]+)\))?\*\*(?:\s+\(([A-Za-z0-9_-]+)\))?\s+(.*)$/;
 
 export interface MarkerMatch {
   marker: MarkerName;
@@ -35,8 +35,25 @@ export interface ParsedMarkdown {
   markers: Record<string, MarkerMatch[]>;
 }
 
+function readMatter(raw: string): { data: Record<string, unknown>; content: string } {
+  const text = raw.replace(/^\uFEFF/, '');
+  if (/^---[^\r\n]*\S/.test(text) && !/^---(?:ya?ml)?[ \t]*\r?\n/.test(text)) {
+    throw new Error('Expected YAML frontmatter starting with a line containing only "---".');
+  }
+  const match = text.match(/^---(?:ya?ml)?[ \t]*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  if (!match) return { data: {}, content: text };
+  const loaded = yaml.load(match[1]) ?? {};
+  const data = (typeof loaded === 'object' && loaded !== null && !Array.isArray(loaded)
+    ? loaded
+    : {}) as Record<string, unknown>;
+  for (const key of Object.keys(data)) {
+    if (data[key] instanceof Date) data[key] = (data[key] as Date).toISOString().split('T')[0];
+  }
+  return { data, content: text.slice(match[0].length) };
+}
+
 export function parseMarkdown(raw: string): ParsedMarkdown {
-  const { data, content } = matter(raw);
+  const { data, content } = readMatter(raw);
   // Normalize Date objects to ISO date strings (js-yaml parses YYYY-MM-DD as Date)
   for (const key of Object.keys(data)) {
     if (data[key] instanceof Date) {
@@ -54,42 +71,19 @@ export function parseMarkdown(raw: string): ParsedMarkdown {
 }
 
 export function stringifyMarkdown(frontmatter: Partial<DocumentFrontmatter>, content: string): string {
-  return matter.stringify(content, frontmatter);
+  const dumped = yaml.dump(frontmatter, { lineWidth: 120, noRefs: true, sortKeys: false });
+  const body = content.replace(/^\r?\n/, '');
+  return `---\n${dumped}---\n${body}`;
 }
 
-export function parseSections(content: string): MarkdownSection[] {
+export function parseSections(content: string, includeSubsections = false): MarkdownSection[] {
   const lines = content.split('\n');
-  const sections: MarkdownSection[] = [];
-  let current: MarkdownSection | null = null;
-  const contentLines: string[] = [];
-
-  for (const line of lines) {
-    const headingMatch = line.match(/^(#{1,6})\s+(.+)/);
-    if (headingMatch) {
-      if (current) {
-        current.content = contentLines.join('\n').trim();
-        current.markers = extractMarkersFromText(current.content);
-        sections.push(current);
-        contentLines.length = 0;
-      }
-      current = {
-        heading: headingMatch[2].trim(),
-        level: headingMatch[1].length,
-        content: '',
-        markers: [],
-      };
-    } else if (current) {
-      contentLines.push(line);
-    }
-  }
-
-  if (current) {
-    current.content = contentLines.join('\n').trim();
-    current.markers = extractMarkersFromText(current.content);
-    sections.push(current);
-  }
-
-  return sections;
+  const headings = parseHeadings(content);
+  return headings.map(({ heading, level, start, end }, i) => {
+    const until = includeSubsections ? end : headings[i + 1]?.start;
+    const text = lines.slice(start + 1, until).join('\n').trim();
+    return { heading, level, content: text, markers: extractMarkersFromText(text) };
+  });
 }
 
 export function getSectionContent(content: string, sectionHeading: string): string | null {
@@ -106,46 +100,14 @@ export function upsertSection(
   newContent: string,
   level = 2
 ): string {
-  const headingLine = `${'#'.repeat(level)} ${heading}`;
-  const headingRegex = new RegExp(`^#{1,6}\\s+${escapeRegex(heading)}\\s*$`, 'mi');
-
-  if (headingRegex.test(content)) {
-    // Replace the existing section content
-    const lines = content.split('\n');
-    const result: string[] = [];
-    let inSection = false;
-    let foundSection = false;
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      const isHeading = /^#{1,6}\s+/.test(line);
-      const isTargetHeading = headingRegex.test(line);
-
-      if (isTargetHeading) {
-        result.push(line);
-        result.push('');
-        result.push(newContent);
-        result.push('');
-        inSection = true;
-        foundSection = true;
-        continue;
-      }
-
-      if (inSection && isHeading) {
-        inSection = false;
-      }
-
-      if (!inSection || !foundSection) {
-        result.push(line);
-      }
-    }
-
-    return result.join('\n');
-  } else {
-    // Append new section
-    const trimmed = content.trimEnd();
-    return `${trimmed}\n\n${headingLine}\n\n${newContent}\n`;
+  const section = findSection(content, heading, level);
+  const eol = content.includes('\r\n') ? '\r\n' : '\n';
+  const body = newContent.replace(/\r?\n/g, eol);
+  if (!section) {
+    return `${content.trimEnd()}${eol}${eol}${'#'.repeat(level)} ${heading}${eol}${eol}${body}${eol}`;
   }
+  const lines = content.split(eol);
+  return [...lines.slice(0, section.start + 1), '', body, '', ...lines.slice(section.end)].join(eol);
 }
 
 export function appendToSection(
@@ -153,34 +115,12 @@ export function appendToSection(
   sectionHeading: string,
   newContent: string
 ): string {
-  const headingRegex = new RegExp(`^#{1,6}\\s+${escapeRegex(sectionHeading)}\\s*$`, 'mi');
-
-  if (!headingRegex.test(content)) {
-    return `${content.trimEnd()}\n\n## ${sectionHeading}\n\n${newContent}\n`;
-  }
-
-  const lines = content.split('\n');
-  const result: string[] = [];
-  let inSection = false;
-  let sectionEndIndex = -1;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const isHeading = /^#{1,6}\s+/.test(line);
-    const isTargetHeading = headingRegex.test(line);
-
-    if (isTargetHeading) {
-      inSection = true;
-    } else if (inSection && isHeading) {
-      sectionEndIndex = i;
-      inSection = false;
-    }
-    result.push(line);
-  }
-
-  const insertAt = sectionEndIndex === -1 ? result.length : sectionEndIndex;
-  result.splice(insertAt, 0, '', newContent, '');
-  return result.join('\n');
+  const section = findSection(content, sectionHeading);
+  if (!section) return upsertSection(content, sectionHeading, newContent);
+  const eol = content.includes('\r\n') ? '\r\n' : '\n';
+  const lines = content.split(eol);
+  const previous = lines.slice(0, section.end).join(eol).replace(/(?:\r?\n)+$/, '');
+  return [previous, '', newContent.replace(/\r?\n/g, eol), '', ...lines.slice(section.end)].join(eol);
 }
 
 export function extractMarkers(content: string): Record<string, MarkerMatch[]> {
@@ -189,8 +129,9 @@ export function extractMarkers(content: string): Record<string, MarkerMatch[]> {
     const m = line.match(MARKER_LINE_RE);
     if (!m) continue;
     const marker = m[1] as MarkerName;
-    const entry: MarkerMatch = { marker, text: m[3].trim() };
-    if (m[2]) entry.localId = m[2];
+    const entry: MarkerMatch = { marker, text: m[4].trim() };
+    const localId = m[2] || m[3];
+    if (localId) entry.localId = localId;
     (result[marker] ??= []).push(entry);
   }
   return result;
@@ -209,7 +150,15 @@ export function updateFrontmatter(
   raw: string,
   updates: Partial<DocumentFrontmatter>
 ): string {
-  const { data, content } = matter(raw);
+  const { data, content } = readMatter(raw);
+  // A section-only edit shouldn't reformat YAML or discard the author's comments.
+  if (!Object.keys(updates).length) {
+    const header = raw.slice(0, raw.length - content.length);
+    const dateLine = /^(updated_at:[ \t]*)(['"]?)\d{4}-\d{2}-\d{2}\2(?=[ \t]*(?:#.*)?\r?$)/m;
+    if (dateLine.test(header)) {
+      return header.replace(dateLine, (_, prefix, quote) => `${prefix}${quote}${todayString()}${quote}`) + content;
+    }
+  }
   const merged = { ...data, ...updates, updated_at: todayString() };
   // Convert any Date objects back to ISO date strings (js-yaml auto-parses YYYY-MM-DD as Date)
   for (const key of Object.keys(merged)) {
@@ -219,19 +168,17 @@ export function updateFrontmatter(
         .split('T')[0];
     }
   }
-  return matter.stringify(content, merged);
+  return stringifyMarkdown(merged as Partial<DocumentFrontmatter>, content);
 }
 
 export function todayString(): string {
-  return format(new Date(), 'yyyy-MM-dd');
+  return new Date().toISOString().slice(0, 10);
 }
 
 export function nowString(): string {
-  return format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
-}
-
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 export function markdownList(items: string[], ordered = false): string {

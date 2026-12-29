@@ -1,13 +1,14 @@
 import { Command } from 'commander';
+import { copyFile as fsCopyFile, mkdir, readdir } from 'node:fs/promises';
 import * as path from 'path';
-import * as fs from 'fs-extra';
-import inquirer from 'inquirer';
+import * as readline from 'node:readline/promises';
 import { logger } from '../../utils/logger';
 import { fileExists, readFile, writeFile } from '../../utils/fileUtils';
 import { resolveResourcePath } from '../../utils/paths';
 import { todayString } from '../../utils/markdownUtils';
 import { configExists, loadConfig, saveConfig } from '../../config/ConfigStore';
 import { GitService } from '../../git/GitService';
+import { renderTemplate } from '../../templates/TemplateRegistry';
 
 interface InitOptions {
   name?: string;
@@ -31,22 +32,27 @@ export function registerInit(program: Command): void {
 
 const TEMPLATE_ROOT = resolveResourcePath('init-template');
 
+async function ask(question: string, fallback = ''): Promise<string> {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const suffix = fallback ? ` [${fallback}]` : '';
+    const answer = await rl.question(`${question}${suffix}: `);
+    return answer.trim() || fallback;
+  } finally {
+    rl.close();
+  }
+}
+
 async function runInit(options: InitOptions): Promise<void> {
   const projectRoot = process.cwd();
   const dryRun = options.dryRun ?? false;
   logger.setDryRun(dryRun);
 
-  if (await configExists(projectRoot)) {
+  const initialized = await configExists(projectRoot);
+  if (initialized) {
     logger.warn('MPOS is already initialized here (.mpos/config.json exists).');
-    const { proceed } = await inquirer.prompt<{ proceed: boolean }>([
-      {
-        type: 'confirm',
-        name: 'proceed',
-        message: 'Continue anyway? Existing files will not be overwritten.',
-        default: false,
-      },
-    ]);
-    if (!proceed) {
+    const proceed = await ask('Continue anyway? Existing files will not be overwritten. (y/N)', 'n');
+    if (!/^y(es)?$/i.test(proceed)) {
       logger.info('Init cancelled.');
       return;
     }
@@ -55,22 +61,9 @@ async function runInit(options: InitOptions): Promise<void> {
   let projectName = options.name;
   let projectDescription = options.description ?? '';
   if (!projectName) {
-    const answers = await inquirer.prompt<{ name: string; description: string }>([
-      {
-        type: 'input',
-        name: 'name',
-        message: 'Project name:',
-        default: path.basename(projectRoot),
-        validate: (value: string) => value.trim().length > 0 || 'Name is required',
-      },
-      {
-        type: 'input',
-        name: 'description',
-        message: 'Project description (optional):',
-      },
-    ]);
-    projectName = answers.name;
-    projectDescription = answers.description;
+    projectName = await ask('Project name', path.basename(projectRoot));
+    if (!projectName) throw new Error('Name is required');
+    projectDescription = await ask('Project description (optional)');
   }
 
   logger.section(`Initializing MPOS — ${projectName}`);
@@ -87,14 +80,14 @@ async function runInit(options: InitOptions): Promise<void> {
   if (dryRun) {
     logger.dryRun(`Would create ${written.length} file(s):`);
     for (const file of written) logger.dryRun(`  ${file}`);
-  } else {
+  } else if (!initialized) {
     const config = await loadConfig(projectRoot);
     config.project.name = projectName;
     config.project.description = projectDescription;
     config.project.created_at = vars.date;
     await saveConfig(projectRoot, config);
-    logger.success(`Scaffolded ${written.length} file(s)`);
   }
+  if (!dryRun) logger.success(`Scaffolded ${written.length} file(s)`);
 
   const git = new GitService(projectRoot);
   const isRepo = await git.isGitRepo();
@@ -118,6 +111,7 @@ async function runInit(options: InitOptions): Promise<void> {
   console.log('    2. mpos doc create epic "..."   — create your first epic');
   console.log('    3. mpos status                  — check project status');
   console.log('    4. mpos ide                     — open the browser IDE');
+  console.log('    5. mpos mcp                     — MCP read+write for AI assistants');
   console.log('');
   console.log('  Tip: Run mpos --help to see all available commands.');
   console.log('');
@@ -137,7 +131,7 @@ async function copyTemplateTree(
   dryRun: boolean,
   written: string[]
 ): Promise<void> {
-  const entries = await fs.readdir(srcDir, { withFileTypes: true });
+  const entries = await readdir(srcDir, { withFileTypes: true });
   for (const entry of entries) {
     const srcPath = path.join(srcDir, entry.name);
     const destPath = path.join(destDir, entry.name);
@@ -156,18 +150,10 @@ async function copyTemplateTree(
     const isTemplateAsset = relPath.startsWith('.mpos/templates/');
     if (!isTemplateAsset && path.extname(entry.name) === '.md') {
       const content = await readFile(srcPath);
-      await writeFile(destPath, renderInitTemplate(content, vars));
+      await writeFile(destPath, renderTemplate(content, vars, { keepUnknown: true }));
     } else {
-      await fs.ensureDir(path.dirname(destPath));
-      await fs.copy(srcPath, destPath);
+      await mkdir(path.dirname(destPath), { recursive: true });
+      await fsCopyFile(srcPath, destPath);
     }
   }
-}
-
-function renderInitTemplate(content: string, vars: Record<string, string>): string {
-  let out = content;
-  for (const [key, value] of Object.entries(vars)) {
-    out = out.replace(new RegExp(`{{\\s*${key}\\s*}}`, 'g'), value);
-  }
-  return out;
 }

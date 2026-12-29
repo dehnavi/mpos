@@ -8,7 +8,6 @@ import { applyDocUpdate } from '../../markdown/applyDocUpdate';
 import { loadTemplate, renderTemplate, stripLeadingComments, TemplateName } from '../../templates/TemplateRegistry';
 import { parseMarkdown, stringifyMarkdown, todayString } from '../../utils/markdownUtils';
 import { readFile } from '../../utils/fileUtils';
-import { slugify } from '../../utils/slugify';
 import { GitService } from '../../git/GitService';
 import { findDuplicateIds, validateDocument } from '../../validation/ValidationEngine';
 import { DocumentType, ID_PREFIXES, Severity } from '../../domain/types';
@@ -107,7 +106,7 @@ async function runDocCreate(typeArg: string, title: string, options: CreateOptio
   }
 
   const spec = CREATE_TYPES[typeArg];
-  if (!spec) {
+  if (!Object.hasOwn(CREATE_TYPES, typeArg)) {
     logger.error(`Unknown type "${typeArg}".`);
     logger.info(`Available types: ${Object.keys(CREATE_TYPES).join(', ')}`);
     logger.info('Example: mpos doc create epic "My New Epic"');
@@ -115,6 +114,8 @@ async function runDocCreate(typeArg: string, title: string, options: CreateOptio
     return;
   }
 
+  title = title.trim();
+  if (!title || /[\r\n]/.test(title)) throw new Error('Provide a non-empty, single-line title.');
   const repository = new DocumentRepository(root);
   const vars: Record<string, string> = {
     title,
@@ -131,14 +132,14 @@ async function runDocCreate(typeArg: string, title: string, options: CreateOptio
       return;
     }
     const epicDoc = await repository.findById(options.epic);
-    if (!epicDoc) {
+    if (epicDoc?.frontmatter.type !== DocumentType.Epic) {
       logger.error(`Epic "${options.epic}" not found.`);
       logger.info('Use `mpos search <query>` to find existing epics.');
       process.exitCode = 1;
       return;
     }
     vars.epic_id = options.epic;
-    vars.epic_slug = slugify(String(epicDoc.frontmatter.title));
+    vars.epic_slug = path.basename(epicDoc.absPath, '.md').slice(options.epic.length + 1);
   }
 
   if (spec.type === DocumentType.Task) {
@@ -150,14 +151,14 @@ async function runDocCreate(typeArg: string, title: string, options: CreateOptio
       return;
     }
     const storyDoc = await repository.findById(options.story);
-    if (!storyDoc) {
+    if (storyDoc?.frontmatter.type !== DocumentType.Story) {
       logger.error(`Story "${options.story}" not found.`);
       logger.info('Use `mpos search <query>` to find existing stories.');
       process.exitCode = 1;
       return;
     }
     vars.story_id = options.story;
-    vars.story_slug = slugify(String(storyDoc.frontmatter.title));
+    vars.story_slug = path.basename(storyDoc.absPath, '.md').slice(options.story.length + 1);
     vars.epic_id = options.epic ?? String(storyDoc.frontmatter.epic ?? '');
   }
 
@@ -181,7 +182,7 @@ async function runDocCreate(typeArg: string, title: string, options: CreateOptio
 
   await repository.writeRaw(destPath, rendered);
   logger.success(`Created ${path.relative(root, destPath)} (${id})`);
-  logger.info(`Tip: Use \`mpos doc update --id ${id} --status active\` to change the status.`);
+  logger.info(`Tip: Run \`mpos doc validate ${id}\` to check this document.`);
 }
 
 async function runDocUpdate(options: UpdateOptions): Promise<void> {
