@@ -1,4 +1,6 @@
-# MPOS
+# MPOS — Markdown Project Operating System
+
+**Produkt, Software Engineering und KI auf einer Git-Spezifikation halten — damit gelieferte Software dem geplanten Produkt entspricht.**
 
 <p align="center">
   <img src="assets/logo.png" alt="MPOS logo" width="180">
@@ -8,11 +10,32 @@
 
 **Docs:** [English](README.md) · [فارسی](README.fa.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md)
 
-MPOS hält Produktdokumentation und Planung als Markdown-Dateien im Repository. Es gibt keine Datenbank. Du und deine Werkzeuge lesen und ändern dieselben Dateien.
+MPOS ist ein **lokales CLI** für standardmäßige Software-Engineering-Dokumentation. Produktabsicht, Lieferplanung und KI-Änderungen liegen in **denselben Markdown-Dateien im Repo**. Keine Extra-Datenbank.
 
-Das CLI heißt `mpos`. `markdownmpos` ist derselbe Befehl. Node.js 18 oder neuer.
+Produkt schreibt PRD, Regeln und Epics. Engineering zerlegt sie in Stories und Tasks. Assistenten (CLI, Browser-IDE oder MCP) ändern **einen `##`-Abschnitt**; MCP-Schreibzugriff braucht `revision`. Mensch, Tool und Modell bleiben auf einem Plan.
 
-Das Projekt ist **Open Source** (MIT). Forken, ändern und weiterentwickeln, wie du möchtest.
+### Wozu
+
+- **Produkt ↔ Software:** Roadmap → Epic → Story → Task plus Sprints.
+- **Engineering-Praxis:** lebende Docs (PRD, Architektur, Glossar, Business Rules), ADRs, Change Requests — kein driftendes Wiki.
+- **KI ohne Drift:** Vorlagen fixieren Überschriften; `mpos doc update` und MCP schreiben keine ganze Datei neu; `doctor` / `validate` finden kaputte Links, fehlende Abschnitte, doppelte IDs; Marker halten Regeln, offene Fragen und Risiken suchbar.
+
+### Was es wirklich dokumentiert
+
+Was `mpos init` und `mpos doc create` verwalten (YAML-Frontmatter + feste `##`):
+
+| Artefakt | Ort | Rolle |
+|----------|--------|------|
+| PRD, Business Rules, Glossar, Architektur | `docs/` | Produkt- und Technikvertrag |
+| Roadmap | `planning/roadmap.md` | Epics vs. Phasen |
+| Epic, Story, Task, Sprint | `planning/`, `tasks/` | Lieferaufbruch |
+| Entscheidung (ADR) | `decisions/` | Warum diese Wahl |
+| Change Request / Report | `changes/` | kontrollierte Spec-Änderung |
+| Regeln und Tutorials | `.mpos/rules/`, `tutorials/` | Edit-Vertrag für Mensch und KI |
+
+Marker (`[BUSINESS_RULE]`, `[OPEN_QUESTION]`, `[RISK]`, `[ASSUMPTION]`, `[DECISION]`, `[TODO]`, `[CONFLICT]`) findet `mpos search --marker`.
+
+CLI: `mpos` (`markdownmpos` derselbe Befehl). Node.js 18+. **Open Source** (MIT).
 
 ## Installation
 

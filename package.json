@@ -1,7 +1,7 @@
 {
   "name": "markdownmpos",
-  "version": "1.2.1",
-  "description": "Markdown Project Operating System \u2014 local-first documentation and planning agent",
+  "version": "1.2.2",
+  "description": "Markdown Project Operating System \u2014 align product, engineering, and AI on Git-backed living docs so delivery stays on the product spec",
   "main": "dist/index.js",
   "bin": {
     "mpos": "dist/index.js",

@@ -1,4 +1,6 @@
-# MPOS
+# MPOS — Markdown Project Operating System
+
+**Keep product, engineering, and AI on one Git-backed spec — so the software you ship still matches the product you planned.**
 
 <p align="center">
   <img src="assets/logo.png" alt="MPOS logo" width="180">
@@ -8,11 +10,32 @@
 
 **Docs:** [English](README.md) · [فارسی](README.fa.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md)
 
-MPOS keeps product docs and planning as ordinary Markdown files in your repo. There is no database. You and your tools read and edit the same files.
+MPOS is a **local-first CLI** for standard software-engineering documentation. It puts product intent, delivery planning, and AI edits in the **same Markdown files in your repo**. There is no extra database and no server-side source of truth.
 
-The CLI is `mpos`. `markdownmpos` is the same command. Node.js 18 or newer.
+Product writes the PRD, rules, and epics. Engineering breaks that into stories and tasks. AI assistants (CLI, browser IDE, or MCP) read and change those files **one `##` section at a time**, with a revision check on MCP writes. Humans, tools, and models stay on one plan instead of three conflicting copies.
 
-This project is **open source** (MIT). Fork it, change it, and develop it however you like.
+### What it is for
+
+- **Product ↔ software:** one hierarchy from roadmap → epic → story → task, plus sprints.
+- **Software engineering practice:** living docs (PRD, architecture, glossary, business rules), ADRs, and change requests/reports — not a wiki that drifts.
+- **AI that cannot wander:** templates lock the headings; `mpos doc update` and MCP `update_document` refuse a whole-file rewrite; `doctor` / `validate` catch broken links, missing sections, and duplicate IDs; markers keep rules, open questions, and risks searchable instead of deleted in a “cleanup”.
+
+### What it actually documents
+
+These are the artifacts `mpos init` and `mpos doc create` manage (YAML frontmatter + fixed `##` headings):
+
+| Artifact | Where | Role |
+|----------|--------|------|
+| PRD, business rules, glossary, architecture | `docs/` | Product and technical contract |
+| Roadmap | `planning/roadmap.md` | Epics vs phases |
+| Epic, story, task, sprint | `planning/`, `tasks/` | Delivery breakdown |
+| Decision (ADR) | `decisions/` | Why we chose something |
+| Change request / change report | `changes/` | Controlled spec change |
+| Rules and tutorials | `.mpos/rules/`, `tutorials/` | How humans and AI must edit |
+
+Inline markers (`[BUSINESS_RULE]`, `[OPEN_QUESTION]`, `[RISK]`, `[ASSUMPTION]`, `[DECISION]`, `[TODO]`, `[CONFLICT]`) flag items `mpos search --marker` can find.
+
+The CLI is `mpos` (`markdownmpos` is the same command). Node.js 18 or newer. **Open source** (MIT) — fork and extend it if you want.
 
 ## Install
 
