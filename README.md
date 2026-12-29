@@ -4,13 +4,14 @@
 
 Local Markdown files are the source of truth for product docs and planning. MPOS is a CLI (and optional MCP server) that creates, updates, validates, and searches those files without a database.
 
-Requires **Node.js 20 or 22+**. Package name: `markdownmpos`. Command: `mpos`.
+Requires **Node.js 18+**. Package: [`markdownmpos` on npm](https://www.npmjs.com/package/markdownmpos). Commands: `mpos` and `markdownmpos` (same CLI). Update: `npm install -g markdownmpos@latest`.
 
 ## Install
 
 ```bash
 npm install -g markdownmpos
 mpos --help
+markdownmpos --help
 ```
 
 From a Git clone (development):
@@ -22,7 +23,7 @@ npm link
 mpos --help
 ```
 
-`v1.0.0` on npm crashed on Node 18 and 20 with `ERR_REQUIRE_ESM` because `marked` was loaded at CLI startup. `1.1.0` loads the IDE renderer only when needed and targets Node 20+.
+`1.0.0` crashed on Node 18/20 (`ERR_REQUIRE_ESM`). `1.2.0` starts on Node 18+ and keeps a small dependency set.
 
 ## Usage
 
@@ -70,51 +71,34 @@ mpos ai complete "Draft acceptance criteria for a unique workspace name" --doc S
 
 ## MCP
 
-Default is **read-only**. `--write` allows revision-checked section edits. `--ai` exposes `complete_section` (draft only; it does not write).
+Read and write are both on. `--readonly` turns writes off. `--ai` adds `complete_section` (draft only; it does not write).
 
 ```bash
 mpos mcp --root /path/to/workspace
-mpos mcp --root /path/to/workspace --write
-mpos mcp --root /path/to/workspace --write --ai
+mpos mcp --root /path/to/workspace --ai
+mpos mcp --root /path/to/workspace --readonly
 ```
 
-Cursor / Claude example (`mcp.json`):
+Cursor / Claude (`mcp.json`):
 
 ```json
 {
   "mcpServers": {
     "mpos": {
       "command": "mpos",
-      "args": ["mcp", "--root", "/absolute/path/to/workspace", "--write"]
+      "args": ["mcp", "--root", "/absolute/path/to/workspace"]
     }
   }
 }
 ```
 
-Tools: `list_documents`, `get_document`, `search_documents`, `validate_workspace`, `workspace_status`, and with `--write`: `update_document`, `create_document`. Resource: `mpos://doc/{id}`. `update_document` needs the `revision` from `get_document`.
+`command` may be `markdownmpos`. Tools: `list_documents`, `get_document`, `search_documents`, `validate_workspace`, `workspace_status`, `update_document`, `create_document`. Resource: `mpos://doc/{id}`. `update_document` needs the `revision` from `get_document`.
 
-## Publish (maintainers)
+## npm
 
-Public npm is the install channel (`markdownmpos`). This tree cannot publish without `npm login`. After login, from a clean checkout of this version:
-
-Tested tarball: `release/markdownmpos-1.1.0.tgz` (checksums in `release/SHA256SUMS`).
-
-```bash
-npm publish release/markdownmpos-1.1.0.tgz --access public --dry-run
-npm publish release/markdownmpos-1.1.0.tgz --access public
-npm view markdownmpos version
-npm install -g markdownmpos@1.1.0
-mpos --version   # expect 1.1.0
-```
-
-Without registry login, install the tarball:
-
-```bash
-npm install -g ./release/markdownmpos-1.1.0.tgz
-mpos --version
-```
-
-GitHub Actions still publishes to GitHub Packages (`npm.pkg.github.com`), which is not `npm install -g markdownmpos`.
+- Package: https://www.npmjs.com/package/markdownmpos
+- Install / update: `npm install -g markdownmpos@latest`
+- Publish (maintainers, after `npm login`): `npm publish --access public` then check the same URL.
 
 ## License
 

@@ -2,22 +2,14 @@
 
 مستندات محصول و برنامه‌ریزی همان فایل‌های Markdown داخل مخزن هستند. MPOS یک CLI است (و در صورت نیاز یک سرور MCP) که این فایل‌ها را می‌سازد، بخش‌به‌بخش به‌روز می‌کند، اعتبارسنجی می‌کند و جستجو می‌کند.
 
-نیاز: **Node.js ۲۰ یا ۲۲ به بالا**. نام بسته: `markdownmpos`. فرمان: `mpos`.
+نیاز: **Node.js ۱۸ به بالا**. بسته: [markdownmpos در npm](https://www.npmjs.com/package/markdownmpos). فرمان‌ها: `mpos` و `markdownmpos` (یکی هستند). به‌روزرسانی: `npm install -g markdownmpos@latest`.
 
 ## نصب
 
 ```bash
 npm install -g markdownmpos
 mpos --help
-```
-
-نسخهٔ `1.0.0` روی Node ۱۸ و ۲۰ با خطای `ERR_REQUIRE_ESM` متوقف می‌شد. `1.1.0` این را برطرف کرده است.
-
-اگر npm در دسترس نیست، از فایل `.tgz` تست‌شده:
-
-```bash
-npm install -g ./markdownmpos-1.1.0.tgz
-mpos --version
+markdownmpos --help
 ```
 
 ## کار روزمره
@@ -51,23 +43,25 @@ mpos ai complete "معیار پذیرش برای نام یکتا" --doc STORY-00
 
 ## MCP
 
-پیش‌فرض فقط خواندنی است. برای ویرایش `--write` بگذارید. `complete_section` فقط با `--ai` فعال می‌شود و فایل را نمی‌نویسد.
+هم خواندن و هم نوشتن روشن است. `--readonly` نوشتن را قطع می‌کند. `--ai` فقط پیش‌نویس می‌سازد.
 
 ```bash
-mpos mcp --root /مسیر/کامل/پروژه --write
+mpos mcp --root /مسیر/کامل/پروژه
 ```
 
-نمونه برای Cursor:
+نمونه برای Cursor (`command` می‌تواند `markdownmpos` باشد):
 
 ```json
 {
   "mcpServers": {
     "mpos": {
       "command": "mpos",
-      "args": ["mcp", "--root", "/absolute/path/to/workspace", "--write"]
+      "args": ["mcp", "--root", "/absolute/path/to/workspace"]
     }
   }
 }
 ```
 
 قبل از ویرایش `get_document` را صدا بزنید و همان `revision` را به `update_document` بدهید.
+
+npm: https://www.npmjs.com/package/markdownmpos

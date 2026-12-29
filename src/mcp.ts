@@ -19,6 +19,7 @@ import { findDuplicateIds, validateDocument } from './validation/ValidationEngin
 export interface McpServeOptions {
   root?: string;
   write?: boolean;
+  readonly?: boolean;
   ai?: boolean;
 }
 
@@ -72,7 +73,7 @@ export async function createMposMcpServer(
   const root = options.root;
   const config = await loadConfig(root);
   const repository = new DocumentRepository(root);
-  const write = options.write;
+  const write = options.write !== false;
   const ai = options.ai;
 
   const server = new McpServer(
@@ -82,7 +83,7 @@ export async function createMposMcpServer(
         'MPOS stores product docs as Markdown with YAML frontmatter.',
         'Read mpos://doc/{id} or call get_document before editing.',
         'Edits are section-level only. Pass the current revision. Never rewrite a whole file.',
-        write ? 'Writes are enabled for this session.' : 'This session is read-only. Restart with --write to edit.',
+        write ? 'Reads and writes are enabled. Use update_document and create_document.' : 'This session is read-only (--readonly).',
         ai ? 'complete_section is enabled and uses the workspace AI provider.' : 'complete_section is disabled unless you pass --ai.',
       ].join(' '),
     }
@@ -358,7 +359,7 @@ export async function serveMcp(options: McpServeOptions, version: string): Promi
   }
   const server = await createMposMcpServer({
     root,
-    write: Boolean(options.write),
+    write: options.readonly ? false : options.write !== false,
     ai: Boolean(options.ai),
     version,
   });

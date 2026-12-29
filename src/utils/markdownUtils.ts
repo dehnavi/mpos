@@ -1,6 +1,5 @@
-import matter from 'gray-matter';
+import yaml from 'js-yaml';
 import { DocumentFrontmatter, MarkdownSection } from '../domain/types';
-import { format } from 'date-fns';
 import { findSection, parseHeadings } from '../markdown/SectionLocator';
 
 /** Section marker names, per `.mpos/rules/markdown-rules.md` §3. */
@@ -36,12 +35,21 @@ export interface ParsedMarkdown {
   markers: Record<string, MarkerMatch[]>;
 }
 
-function readMatter(raw: string) {
-  // MPOS documents are data: never select an executable frontmatter engine.
-  if (/^\uFEFF?---[^\r\n]*\S/.test(raw) && !/^\uFEFF?---(?:ya?ml)?[ \t]*\r?\n/.test(raw)) {
+function readMatter(raw: string): { data: Record<string, unknown>; content: string } {
+  const text = raw.replace(/^\uFEFF/, '');
+  if (/^---[^\r\n]*\S/.test(text) && !/^---(?:ya?ml)?[ \t]*\r?\n/.test(text)) {
     throw new Error('Expected YAML frontmatter starting with a line containing only "---".');
   }
-  return matter(raw, {});
+  const match = text.match(/^---(?:ya?ml)?[ \t]*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  if (!match) return { data: {}, content: text };
+  const loaded = yaml.load(match[1]) ?? {};
+  const data = (typeof loaded === 'object' && loaded !== null && !Array.isArray(loaded)
+    ? loaded
+    : {}) as Record<string, unknown>;
+  for (const key of Object.keys(data)) {
+    if (data[key] instanceof Date) data[key] = (data[key] as Date).toISOString().split('T')[0];
+  }
+  return { data, content: text.slice(match[0].length) };
 }
 
 export function parseMarkdown(raw: string): ParsedMarkdown {
@@ -63,7 +71,9 @@ export function parseMarkdown(raw: string): ParsedMarkdown {
 }
 
 export function stringifyMarkdown(frontmatter: Partial<DocumentFrontmatter>, content: string): string {
-  return matter.stringify(content, frontmatter);
+  const dumped = yaml.dump(frontmatter, { lineWidth: 120, noRefs: true, sortKeys: false });
+  const body = content.replace(/^\r?\n/, '');
+  return `---\n${dumped}---\n${body}`;
 }
 
 export function parseSections(content: string, includeSubsections = false): MarkdownSection[] {
@@ -158,15 +168,17 @@ export function updateFrontmatter(
         .split('T')[0];
     }
   }
-  return matter.stringify(content, merged);
+  return stringifyMarkdown(merged as Partial<DocumentFrontmatter>, content);
 }
 
 export function todayString(): string {
-  return format(new Date(), 'yyyy-MM-dd');
+  return new Date().toISOString().slice(0, 10);
 }
 
 export function nowString(): string {
-  return format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 export function markdownList(items: string[], ordered = false): string {

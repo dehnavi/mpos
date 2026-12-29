@@ -20,11 +20,11 @@ related:
 
 ```bash
 mpos mcp --root /absolute/path/to/this/workspace
-mpos mcp --root /absolute/path/to/this/workspace --write
-mpos mcp --root /absolute/path/to/this/workspace --write --ai
+markdownmpos mcp --root /absolute/path/to/this/workspace --ai
+mpos mcp --root /absolute/path/to/this/workspace --readonly
 ```
 
-Without `--write`, tools only read. `--ai` adds `complete_section`, which drafts text using `.mpos/config.json` → `ai` and does not save.
+Reads and writes are on. `--readonly` turns writes off. `--ai` adds `complete_section`, which drafts text using `.mpos/config.json` → `ai` and does not save.
 
 ## Client config
 
@@ -33,7 +33,7 @@ Without `--write`, tools only read. `--ai` adds `complete_section`, which drafts
   "mcpServers": {
     "mpos": {
       "command": "mpos",
-      "args": ["mcp", "--root", "/absolute/path/to/this/workspace", "--write"]
+      "args": ["mcp", "--root", "/absolute/path/to/this/workspace"]
     }
   }
 }

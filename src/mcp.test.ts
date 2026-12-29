@@ -22,12 +22,12 @@ async function initWorkspace(): Promise<string> {
 async function connect(root: string, flags: { write?: boolean; ai?: boolean } = {}) {
   const server = await createMposMcpServer({
     root,
-    write: Boolean(flags.write),
+    write: flags.write !== false,
     ai: Boolean(flags.ai),
-    version: '1.1.0',
+    version: '1.2.0',
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name: 'mpos-test', version: '1.1.0' });
+  const client = new Client({ name: 'mpos-test', version: '1.2.0' });
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
   return { client, server };
 }
@@ -50,7 +50,7 @@ describe('MCP handshake', () => {
   it('lists tools, reads a document, and applies a revision-checked section edit', async () => {
     const root = await initWorkspace();
     roots.push(root);
-    const { client, server } = await connect(root, { write: true });
+    const { client, server } = await connect(root);
 
     const init = client.getServerVersion();
     expect(init?.name).toBe('markdownmpos');
@@ -108,10 +108,16 @@ describe('MCP handshake', () => {
     await server.close();
   });
 
-  it('omits write tools unless --write is set', async () => {
+  it('includes read and write tools by default, and omits writes when write is false', async () => {
     const root = await initWorkspace();
     roots.push(root);
-    const { client, server } = await connect(root);
+    const enabled = await connect(root);
+    const names = (await enabled.client.listTools()).tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(['get_document', 'update_document', 'create_document']));
+    await enabled.client.close();
+    await enabled.server.close();
+
+    const { client, server } = await connect(root, { write: false });
     const tools = await client.listTools();
     expect(tools.tools.map((t) => t.name)).not.toContain('update_document');
     expect(tools.tools.map((t) => t.name)).not.toContain('complete_section');
