@@ -1,4 +1,6 @@
-# MPOS
+# MPOS — Markdown Project Operating System
+
+**Ürün, yazılım mühendisliği ve yapay zekâyı Git’teki tek bir spesifikasyonda tutun — teslim edilen yazılım planlanan ürünle aynı kalsın.**
 
 <p align="center">
   <img src="assets/logo.png" alt="MPOS logo" width="180">
@@ -8,11 +10,32 @@
 
 **Belgeler:** [English](README.md) · [فارسی](README.fa.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md)
 
-MPOS ürün belgelerini ve planlamayı depodaki sıradan Markdown dosyaları olarak tutar. Veritabanı yoktur. Siz ve araçlarınız aynı dosyaları okur ve düzenler.
+MPOS, standart yazılım mühendisliği dokümantasyonu için **yerel bir CLI**dır. Ürün niyeti, teslim planı ve AI düzenlemeleri **repodaki aynı Markdown dosyalarında** durur. Ek veritabanı yoktur.
 
-CLI komutu `mpos`. `markdownmpos` aynı komuttur. Node.js 18 veya daha yeni.
+Ürün PRD, kurallar ve epikleri yazar. Mühendislik bunları story ve task’lara böler. AI asistanları (CLI, tarayıcı IDE veya MCP) dosyaları **tek bir `##` bölümü** olarak değiştirir; MCP yazmaları `revision` ile kilitlenir. İnsan, araç ve model üç çelişen kopya yerine tek planda kalır.
 
-Bu proje **açık kaynaktır** (MIT). Fork edin, değiştirin, dilediğiniz gibi geliştirin.
+### Ne için
+
+- **Ürün ↔ yazılım:** yol haritası → epic → story → task ve sprintler.
+- **Mühendislik disiplini:** yaşayan belgeler (PRD, mimari, sözlük, iş kuralları), ADR, değişiklik talebi/raporu — sapmış bir wiki değil.
+- **Sapmayan AI:** şablonlar başlıkları kilitler; `mpos doc update` ve MCP tüm dosyayı yeniden yazmaz; `doctor` / `validate` kırık bağlantı, eksik bölüm ve yinelenen id yakalar; işaretler kural, açık soru ve riski “temizlik”te silinmeden aranabilir tutar.
+
+### Gerçekte neyi belgeler
+
+`mpos init` ve `mpos doc create` bunları yönetir (YAML frontmatter + sabit `##` başlıklar):
+
+| Artefakt | Yer | Rol |
+|----------|--------|------|
+| PRD, iş kuralları, sözlük, mimari | `docs/` | Ürün ve teknik sözleşme |
+| Yol haritası | `planning/roadmap.md` | Epic’ler ve fazlar |
+| Epic, story, task, sprint | `planning/`, `tasks/` | Teslim kırılımı |
+| Karar (ADR) | `decisions/` | Neden bu seçim |
+| Değişiklik talebi / raporu | `changes/` | Kontrollü spec değişikliği |
+| Kurallar ve eğitim | `.mpos/rules/`, `tutorials/` | İnsan ve AI düzenleme sözleşmesi |
+
+Satır içi işaretler (`[BUSINESS_RULE]`, `[OPEN_QUESTION]`, `[RISK]`, `[ASSUMPTION]`, `[DECISION]`, `[TODO]`, `[CONFLICT]`) `mpos search --marker` ile bulunur.
+
+CLI `mpos` (`markdownmpos` aynı komut). Node.js 18+. **Açık kaynak** (MIT).
 
 ## Kurulum
 

@@ -1,4 +1,6 @@
-# MPOS
+# MPOS — Markdown Project Operating System
+
+**Houd product, software engineering en AI op één Git-specificatie — zodat wat je levert nog het product is dat je plant.**
 
 <p align="center">
   <img src="assets/logo.png" alt="MPOS logo" width="180">
@@ -8,11 +10,32 @@
 
 **Docs:** [English](README.md) · [فارسی](README.fa.md) · [Türkçe](README.tr.md) · [العربية](README.ar.md) · [Deutsch](README.de.md) · [Nederlands](README.nl.md)
 
-MPOS bewaart productdocs en planning als Markdown in je repo. Er is geen database. Jij en je tools lezen en bewerken dezelfde bestanden.
+MPOS is een **lokale CLI** voor standaard software-engineeringdocumentatie. Productintentie, leverplanning en AI-wijzigingen staan in **dezelfde Markdown-bestanden in je repo**. Geen extra database.
 
-Het CLI is `mpos`. `markdownmpos` is hetzelfde commando. Node.js 18 of nieuwer.
+Product schrijft PRD, regels en epics. Engineering splitst dat in stories en taken. Assistenten (CLI, browser-IDE of MCP) wijzigen **één `##`-sectie**; MCP-schrijven vereist `revision`. Mens, tool en model blijven op één plan.
 
-Dit project is **open source** (MIT). Fork het, pas het aan en ontwikkel het zoals je wilt.
+### Waarvoor
+
+- **Product ↔ software:** hiërarchie van roadmap → epic → story → taak, plus sprints.
+- **Engineeringpraktijk:** levende docs (PRD, architectuur, glossary, business rules), ADR’s, change requests — geen driftende wiki.
+- **AI zonder afwijking:** sjablonen vergrendelen koppen; `mpos doc update` en MCP herschrijven geen heel bestand; `doctor` / `validate` vangen kapotte links, ontbrekende secties en dubbele ids; markers houden regels, open vragen en risico’s doorzoekbaar.
+
+### Wat het écht documenteert
+
+Wat `mpos init` en `mpos doc create` beheren (YAML-frontmatter + vaste `##`):
+
+| Artefact | Plek | Rol |
+|----------|--------|------|
+| PRD, business rules, glossary, architectuur | `docs/` | Product- en technisch contract |
+| Roadmap | `planning/roadmap.md` | Epics vs. fases |
+| Epic, story, taak, sprint | `planning/`, `tasks/` | Leveropdeling |
+| Besluit (ADR) | `decisions/` | Waarom deze keuze |
+| Change request / report | `changes/` | gecontroleerde spec-wijziging |
+| Regels en tutorials | `.mpos/rules/`, `tutorials/` | Bewerkcontract voor mens en AI |
+
+Markers (`[BUSINESS_RULE]`, `[OPEN_QUESTION]`, `[RISK]`, `[ASSUMPTION]`, `[DECISION]`, `[TODO]`, `[CONFLICT]`) via `mpos search --marker`.
+
+CLI: `mpos` (`markdownmpos` hetzelfde). Node.js 18+. **Open source** (MIT).
 
 ## Installatie
 
